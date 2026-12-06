@@ -1,0 +1,11 @@
+[
+  {
+    "title": "Mont-Blanc",
+    "description": "Sommet des Alpes - 4 805 m",
+    "coordinates": [
+      45.8326,
+      6.8652
+    ],
+    "icon": "mountain"
+  }
+]

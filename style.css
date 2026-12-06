@@ -226,3 +226,257 @@ body {
     font-family: monospace;
     pointer-events: none;
 }
+
+/* Popup Leaflet */
+.refuge-popup-container .leaflet-popup-content-wrapper {
+  background: #252b28;
+  color: #f3f5f4;
+  border-radius: 20px;
+  padding: 0;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.refuge-popup-container .leaflet-popup-content {
+  width: min(560px, calc(100vw - 56px)) !important;
+  margin: 0;
+  max-height: min(75vh, 650px);
+  overflow-y: auto;
+}
+
+.refuge-popup-container .leaflet-popup-tip {
+  background: #252b28;
+}
+
+.refuge-card {
+  padding: 20px;
+  font-family: inherit;
+}
+
+.refuge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.refuge-header h2 {
+  font-size: 21px;
+  font-weight: 800;
+  margin: 0 0 5px;
+  color: #f5f7f6;
+}
+
+.refuge-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #a9b0ad;
+}
+
+.refuge-header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.refuge-header-actions button {
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  border: 1px solid #424a46;
+  background: #171d1a;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.refuge-favorite.active {
+  color: #22a879;
+}
+
+.refuge-status {
+  margin-top: 25px;
+  padding: 13px;
+  border-radius: 12px;
+  background: #003c27;
+  color: #42bd8d;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.refuge-status i {
+  margin-right: 7px;
+}
+
+.refuge-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.refuge-action {
+  flex: 1;
+  min-height: 43px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #737b76;
+  border-radius: 30px;
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.refuge-action:hover {
+  background: #343c37;
+  color: white;
+}
+
+.refuge-section {
+  margin-top: 25px;
+}
+
+.refuge-section h3 {
+  color: #f0f3f1;
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 13px;
+}
+
+.refuge-calendar {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+
+.refuge-month {
+  min-width: 0;
+  text-align: center;
+}
+
+.refuge-month-bar {
+  height: 29px;
+  border-radius: 6px;
+  background: #20a879;
+  margin-bottom: 7px;
+}
+
+.refuge-month span {
+  color: #a9b0ad;
+  font-size: 10px;
+}
+
+.refuge-month:last-child span {
+  color: white;
+  font-weight: 800;
+}
+
+.refuge-legend {
+  margin-top: 14px;
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  color: #f0f3f1;
+}
+
+.refuge-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #20a879;
+  margin-right: 5px;
+}
+
+.refuge-note {
+  margin: 13px 0 5px;
+  color: #a9b0ad;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.refuge-disclaimer {
+  color: #a9b0ad;
+  font-size: 12px;
+  margin: 0;
+}
+
+.refuge-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.refuge-info {
+  background: #101714;
+  border-radius: 13px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.refuge-info span {
+  color: #a9b0ad;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.refuge-info strong {
+  color: white;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.refuge-coordinates {
+  margin-top: 9px;
+  padding: 14px;
+  background: #101714;
+  border-radius: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.refuge-coordinates span {
+  color: #d6dcda;
+}
+
+.refuge-coordinates i {
+  margin-right: 6px;
+}
+
+.refuge-copy {
+  background: none;
+  border: none;
+  color: #35b98a;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .refuge-popup-container .leaflet-popup-content {
+    width: calc(100vw - 55px) !important;
+  }
+
+  .refuge-card {
+    padding: 16px;
+  }
+
+  .refuge-header h2 {
+    font-size: 19px;
+  }
+
+  .refuge-month-bar {
+    height: 23px;
+  }
+
+  .refuge-info strong {
+    font-size: 15px;
+  }
+}

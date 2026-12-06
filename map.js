@@ -1,3 +1,8 @@
+import mountains from "./data/mountains.json" with { type: "json" };
+import landmarks from "./data/landmarks.json" with { type: "json" };
+import refuges from "./data/refuges.json" with { type: "json" };
+import transports from "./data/transports.json" with { type: "json" };
+
 const MONT_BLANC = [45.8326, 6.8652];
 const INITIAL_ZOOM = 9;
 
@@ -12,15 +17,12 @@ const coordinatesDisplay = document.getElementById("coordinates");
 
 function updateCoordinates(latlng) {
   if (!coordinatesDisplay) return;
-
   coordinatesDisplay.textContent = `${latlng.lat.toFixed(5)} | ${latlng.lng.toFixed(5)}`;
 }
 
-map.on("mousemove", function (e) {
-  updateCoordinates(e.latlng);
-});
+map.on("mousemove", (e) => updateCoordinates(e.latlng));
 
-map.on("move", function () {
+map.on("move", () => {
   if (window.matchMedia("(hover: none)").matches) {
     updateCoordinates(map.getCenter());
   }
@@ -38,7 +40,6 @@ const BASEMAPS = {
     attribution:
       'Tiles © <a href="https://www.esri.com/">Esri</a> · Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
   },
-
   osm: {
     name: "OpenStreetMap",
     description: "Carte classique",
@@ -48,7 +49,6 @@ const BASEMAPS = {
     attribution:
       '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   },
-
   topo: {
     name: "OpenTopoMap",
     description: "Relief et topographie",
@@ -58,7 +58,6 @@ const BASEMAPS = {
     attribution:
       '© <a href="https://opentopomap.org/">OpenTopoMap</a> · © OpenStreetMap contributors (CC-BY-SA)',
   },
-
   openhiking: {
     name: "OpenHikingMap",
     description: "Carte spécialisée randonnée",
@@ -68,7 +67,6 @@ const BASEMAPS = {
     attribution:
       '<a href="https://wiki.openstreetmap.org/wiki/OpenHikingMap">© OpenHikingMap</a> · <a href="https://openmaps.fr/donate">Donation</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
   },
-
   EOX: {
     name: "EOX Sentinel-2 Cloudless",
     description: "Satellite mondial · Résolution moyenne",
@@ -78,7 +76,6 @@ const BASEMAPS = {
     attribution:
       'EOxCloudless © <a href="https://eox.at/">EOX</a> · Contains modified Copernicus Sentinel data 2016',
   },
-
   OSM_ORTHO: {
     name: "OSM France Ortho HR",
     description: "Photographies aériennes · France uniquement",
@@ -141,21 +138,22 @@ const pointIcons = {
     icon: "fa-solid fa-mountain",
     color: "#FF2900",
   },
-
   refuge: {
     icon: "fa-solid fa-house",
     color: "#00BFFF",
   },
-
   interest: {
     icon: "fa-solid fa-flag",
     color: "#167e3e",
   },
-
   transport: {
     icon: "fa-solid fa-bus-simple",
     color: "#FFC107",
   },
+  ville: {
+    icon: "fa-solid fa-city",
+    color: "#ea00ff",
+  }
 };
 
 function createPointIcon(type) {
@@ -173,152 +171,327 @@ function createPointIcon(type) {
         "></i>
       </div>
     `,
-    iconSize: [36, 36],
+    iconSize: [24, 24],
     iconAnchor: [18, 18],
     popupAnchor: [0, -18],
   });
 }
 
 const pointsOfInterest = [
-  {
-    title: "Mont-Blanc",
-    description: "Sommet des Alpes - 4 805 m",
-    coordinates: [45.8326, 6.8652],
-    icon: "mountain",
-  },
-  {
-    title: "P1",
-    description: "P1",
-    coordinates: [45.89399, 6.79795],
-    icon: "interest",
-  },
-  {
-    title: "P2",
-    description: "P2",
-    coordinates: [45.92792, 6.82773],
-    icon: "interest",
-  },
-  {
-    title: "P3",
-    description: "P3",
-    coordinates: [45.96136, 6.88778],
-    icon: "interest",
-  },
-  {
-    title: "P4",
-    description: "P4",
-    coordinates: [46.01815, 6.9403],
-    icon: "interest",
-  },
-  {
-    title: "P5",
-    description: "P5",
-    coordinates: [46.023, 7.00481],
-    icon: "interest",
-  },
-  {
-    title: "P6",
-    description: "P6",
-    coordinates: [46.02991, 7.09311],
-    icon: "interest",
-  },
-  {
-    title: "Transport",
-    description: "Transport",
-    coordinates: [46.02817, 7.1436],
-    icon: "transport",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 1",
-    coordinates: [45.900556, 6.799444],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 2",
-    coordinates: [45.938611, 6.800556],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 3",
-    coordinates: [45.941111, 6.806389],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 4",
-    coordinates: [45.922222, 6.829444],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 5",
-    coordinates: [45.981667, 6.891944],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 6",
-    coordinates: [45.995000, 6.927778],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 7",
-    coordinates: [46.001667, 6.947500],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 8",
-    coordinates: [46.026667, 6.970000],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 9",
-    coordinates: [46.030000, 6.976667],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 10",
-    coordinates: [46.022778, 7.004722],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 11",
-    coordinates: [46.020000, 7.011111],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 12",
-    coordinates: [46.029722, 7.093056],
-    icon: "refuge",
-  },
-  {
-    title: "Refuge",
-    description: "Refuge 13",
-    coordinates: [46.035000, 7.099722],
-    icon: "refuge",
-  },
+  ...mountains,
+  ...landmarks,
+  ...refuges,
+  ...transports,
 ];
 
-pointsOfInterest.forEach((point) => {
-  L.marker(point.coordinates, {
-    icon: createPointIcon(point.icon),
-    title: point.title,
-  }).addTo(map).bindPopup(`
-        <div class="summit-popup">
-            <strong>${point.title}</strong><br>
-            <span>${point.description}</span>
+const MONTH_INDEX = {
+  janvier: 0,
+  janv: 0,
+  février: 1,
+  fevrier: 1,
+  févr: 1,
+  fevr: 1,
+  mars: 2,
+  avril: 3,
+  avr: 3,
+  mai: 4,
+  juin: 5,
+  juillet: 6,
+  juil: 6,
+  août: 7,
+  aout: 7,
+  septembre: 8,
+  sept: 8,
+  octobre: 9,
+  oct: 9,
+  novembre: 10,
+  nov: 10,
+  décembre: 11,
+  decembre: 11,
+  déc: 11,
+  dec: 11,
+};
+
+function getGuardedMonths(periods = []) {
+  const monthLengths = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const monthStarts = monthLengths.map((_, index) =>
+    monthLengths.slice(0, index).reduce((sum, days) => sum + days, 0),
+  );
+
+  const guarded = new Set();
+
+  for (const period of periods) {
+    const matches = [
+      ...String(period)
+        .toLocaleLowerCase("fr")
+        .matchAll(/(\d{1,2})\s+([a-zéûôîàèùç]+)/gi),
+    ];
+
+    if (matches.length < 2) continue;
+
+    const startMonth = MONTH_INDEX[matches[0][2]];
+    const endMonth = MONTH_INDEX[matches[1][2]];
+
+    const startDay = Number(matches[0][1]);
+    const endDay = Number(matches[1][1]);
+
+    if (startMonth === undefined || endMonth === undefined) continue;
+    if (startDay < 1 || startDay > monthLengths[startMonth]) continue;
+    if (endDay < 1 || endDay > monthLengths[endMonth]) continue;
+
+    const start = monthStarts[startMonth] + startDay - 1;
+    const end = monthStarts[endMonth] + endDay - 1;
+
+    for (let month = 0; month < 12; month++) {
+      const monthStart = monthStarts[month];
+      const monthEnd = monthStart + monthLengths[month] - 1;
+
+      const overlaps =
+        start <= end
+          ? monthStart <= end && monthEnd >= start
+          : monthEnd >= start || monthStart <= end;
+
+      if (overlaps) guarded.add(month);
+    }
+  }
+
+  return guarded;
+}
+
+function createRefugePopup(refuge) {
+  const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+  const escapeHTML = (value = "") =>
+    String(value).replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
+
+  const guarding = refuge.guarding || [];
+  const guardedMonths = getGuardedMonths(guarding);
+
+  const coordinates = `${refuge.latitude || ""} ${refuge.longitude || ""}`;
+
+  const contactButtons = `
+    ${
+      refuge.phone
+        ? `
+      <a class="refuge-action" href="tel:${escapeHTML(refuge.phone)}">
+        <i class="fa-solid fa-phone"></i>
+        Appeler
+      </a>
+    `
+        : ""
+    }
+
+    ${
+      refuge.mail
+        ? `
+      <a class="refuge-action" href="mailto:${escapeHTML(refuge.mail)}">
+        <i class="fa-solid fa-envelope"></i>
+        E-mail
+      </a>
+    `
+        : ""
+    }
+
+    ${
+      refuge.website
+        ? `
+      <a class="refuge-action"
+         href="${escapeHTML(refuge.website)}"
+         target="_blank"
+         rel="noopener noreferrer">
+        <i class="fa-solid fa-globe"></i>
+        Site
+      </a>
+    `
+        : ""
+    }
+  `;
+
+  return `
+    <div class="refuge-card">
+
+      <div class="refuge-header">
+        <div>
+          <h2>${escapeHTML(refuge.title || "Refuge non renseigné")}</h2>
+          <p>
+            ${refuge.altitude || "—"} m
+            &nbsp; ${refuge.capacity || "—"} places
+          </p>
         </div>
+
+        <div class="refuge-header-actions">
+          <button class="refuge-close" aria-label="Fermer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      ${
+        contactButtons
+          ? `
+        <div class="refuge-actions">
+          ${contactButtons}
+        </div>
+      `
+          : ""
+      }
+
+      ${
+        guarding.length
+          ? `
+        <section class="refuge-section">
+          <h3>Gardiennage</h3>
+
+          <div class="refuge-calendar">
+            ${months
+              .map((month, index) => {
+                const isGuarded = guardedMonths.has(index);
+
+                return `
+                <div class="refuge-month${isGuarded ? " is-guarded" : ""}"
+                     title="${isGuarded ? "Gardé" : "Non gardé"}"
+                     aria-label="${month} : ${isGuarded ? "gardé" : "non gardé"}">
+
+                  <div class="refuge-month-bar"
+                       style="background-color: ${
+                         isGuarded ? "#16a36a" : "#d9dee5"
+                       }">
+                  </div>
+
+                  <span>${month}</span>
+                </div>
+              `;
+              })
+              .join("")}
+          </div>
+
+          <div class="refuge-legend">
+            ${guarding
+              .map(
+                (period) => `
+              <div>
+                <span class="refuge-dot"></span>
+                ${escapeHTML(period)}
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        </section>
+      `
+          : ""
+      }
+
+      <section class="refuge-section">
+        <h3>Infos</h3>
+
+        <div class="refuge-info-grid">
+          <div class="refuge-info">
+            <span>Capacité</span>
+            <strong>${refuge.capacity || "—"} places</strong>
+          </div>
+
+          <div class="refuge-info">
+            <span>Altitude</span>
+            <strong>${refuge.altitude || "—"} m</strong>
+          </div>
+        </div>
+
+        <div class="refuge-coordinates">
+          <span>
+            <i class="fa-solid fa-location-dot"></i>
+            ${escapeHTML(coordinates)}
+          </span>
+
+          <button class="refuge-copy">
+            Copier
+          </button>
+        </div>
+      </section>
+
+    </div>
+  `;
+}
+
+
+pointsOfInterest.forEach((point) => {
+  const marker = L.marker(point.coordinates, {
+    icon: createPointIcon(point.icon),
+    title: point.title || point.description || "Point de refuge",
+  }).addTo(map);
+
+  if (point.icon === "refuge") {
+    marker.bindPopup(createRefugePopup(point), {
+      className: "refuge-popup-container",
+      maxWidth: 620,
+      minWidth: 320,
+      closeButton: false,
+      autoPan: true,
+      autoPanPadding: [25, 25],
+    });
+
+    marker.on("popupopen", (event) => {
+      const popup = event.popup.getElement();
+
+      popup
+        .querySelector(".refuge-close")
+        ?.addEventListener("click", () => map.closePopup());
+
+      popup
+        .querySelector(".refuge-favorite")
+        ?.addEventListener("click", (e) => {
+          e.currentTarget.classList.toggle("active");
+
+          e.currentTarget.innerHTML = e.currentTarget.classList.contains(
+            "active",
+          )
+            ? '<i class="fa-solid fa-heart"></i>'
+            : '<i class="fa-regular fa-heart"></i>';
+        });
+
+      popup
+        .querySelector(".refuge-copy")
+        ?.addEventListener("click", async (e) => {
+          const button = e.currentTarget;
+
+          try {
+            await navigator.clipboard.writeText(coordinatesForCopy(point));
+
+            button.textContent = "Copié !";
+
+            setTimeout(() => {
+              button.textContent = "Copier";
+            }, 1500);
+          } catch {
+            button.textContent = "Erreur";
+          }
+        });
+    });
+  } else {
+    marker.bindPopup(`
+      <div class="summit-popup">
+        <strong>${point.title}</strong><br>
+        <span>${point.description}</span>
+      </div>
     `);
+  }
 });
+
+function coordinatesForCopy(point) {
+  return `${point.coordinates[0]}, ${point.coordinates[1]}`;
+}
+
 
 const itineraryFiles = [
   { file: "p1p2.gpx", name: "Étape 1 · P1 → P2", color: "#FF2900" },
@@ -341,6 +514,7 @@ async function loadItinerary(itinerary) {
   }
 
   const gpxText = await response.text();
+
   const xml = new DOMParser().parseFromString(gpxText, "application/xml");
 
   if (xml.querySelector("parsererror")) {
@@ -348,7 +522,9 @@ async function loadItinerary(itinerary) {
   }
 
   const trackPoints = Array.from(xml.getElementsByTagNameNS("*", "trkpt"));
+
   const routePoints = Array.from(xml.getElementsByTagNameNS("*", "rtept"));
+
   const points = (trackPoints.length ? trackPoints : routePoints)
     .map((point) => [
       Number(point.getAttribute("lat")),
@@ -395,10 +571,12 @@ Promise.allSettled(itineraryFiles.map(loadItinerary)).then((results) => {
 });
 
 const settingsButton = document.getElementById("settingsButton");
+
 const settingsPanel = document.getElementById("settingsPanel");
 
 function setSettingsOpen(open) {
   settingsPanel.hidden = !open;
+
   settingsButton.setAttribute("aria-expanded", String(open));
 }
 
@@ -411,7 +589,9 @@ document.getElementById("closeSettings").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") setSettingsOpen(false);
+  if (event.key === "Escape") {
+    setSettingsOpen(false);
+  }
 });
 
 document.addEventListener("click", (event) => {
