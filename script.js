@@ -31,18 +31,20 @@ updateCoordinates(map.getCenter());
 const BASEMAPS = {
   EWI: {
     name: "Esri World Imagery",
-    description: "Vue satellite",
+    description: "Vue satellite mondiale",
     maxZoom: 19,
+    maxNativeZoom: 19,
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attribution:
-      'Tiles © <a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Esri</a> · Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+      'Tiles © <a href="https://www.esri.com/">Esri</a> · Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
   },
 
   osm: {
     name: "OpenStreetMap",
     description: "Carte classique",
-    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     maxZoom: 19,
+    maxNativeZoom: 19,
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution:
       '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   },
@@ -50,19 +52,41 @@ const BASEMAPS = {
   topo: {
     name: "OpenTopoMap",
     description: "Relief et topographie",
+    maxZoom: 19,
+    maxNativeZoom: 17,
     url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    maxZoom: 17,
     attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · style <a href="https://opentopomap.org/">OpenTopoMap</a> (CC-BY-SA)',
+      '© <a href="https://opentopomap.org/">OpenTopoMap</a> · © OpenStreetMap contributors (CC-BY-SA)',
   },
 
   openhiking: {
     name: "OpenHikingMap",
     description: "Carte spécialisée randonnée",
+    maxZoom: 19,
+    maxNativeZoom: 18,
     url: "https://tile.openmaps.fr/openhikingmap/{z}/{x}/{y}.png",
-    maxZoom: 18,
     attribution:
-      '<a href="https://wiki.openstreetmap.org/wiki/OpenHikingMap">© OpenHikingMap</a> · <a href="https://openmaps.fr/donate">❤️ Donation</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+      '<a href="https://wiki.openstreetmap.org/wiki/OpenHikingMap">© OpenHikingMap</a> · <a href="https://openmaps.fr/donate">Donation</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+  },
+
+  EOX: {
+    name: "EOX Sentinel-2 Cloudless",
+    description: "Satellite mondial · Résolution moyenne",
+    maxZoom: 19,
+    maxNativeZoom: 14,
+    url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
+    attribution:
+      'EOxCloudless © <a href="https://eox.at/">EOX</a> · Contains modified Copernicus Sentinel data 2016',
+  },
+
+  OSM_ORTHO: {
+    name: "OSM France Ortho HR",
+    description: "Photographies aériennes · France uniquement",
+    maxZoom: 21,
+    maxNativeZoom: 21,
+    url: "https://wms.openstreetmap.fr/tms/1.0.0/tous_fr/{z}/{x}/{y}",
+    attribution:
+      'Orthophotos © <a href="https://wms.openstreetmap.fr/">OpenStreetMap France</a>',
   },
 };
 
@@ -72,6 +96,7 @@ const basemapOptions = document.getElementById("basemapOptions");
 Object.entries(BASEMAPS).forEach(([key, config], index) => {
   layers[key] = L.tileLayer(config.url, {
     maxZoom: config.maxZoom,
+    maxNativeZoom: config.maxNativeZoom || config.maxZoom,
     attribution: config.attribution,
   });
 
