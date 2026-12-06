@@ -8,7 +8,37 @@ const map = L.map("map", {
   maxZoom: 19,
 }).setView(MONT_BLANC, INITIAL_ZOOM);
 
+const coordinatesDisplay = document.getElementById("coordinates");
+
+function updateCoordinates(latlng) {
+    if (!coordinatesDisplay) return;
+
+    coordinatesDisplay.textContent =
+        `Lat : ${latlng.lat.toFixed(5)} | Lon : ${latlng.lng.toFixed(5)}`;
+}
+
+map.on("mousemove", function (e) {
+    updateCoordinates(e.latlng);
+});
+
+map.on("move", function () {
+    if (window.matchMedia("(hover: none)").matches) {
+        updateCoordinates(map.getCenter());
+    }
+});
+
+updateCoordinates(map.getCenter());
+
 const BASEMAPS = {
+  EWI: {
+    name: "Esri World Imagery",
+    description: "Vue satellite",
+    maxZoom: 19,
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution:
+      'Tiles © <a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Esri</a> · Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+  },
+
   osm: {
     name: "OpenStreetMap",
     description: "Carte classique",
@@ -82,30 +112,66 @@ function switchBasemap(key) {
   activeBasemapKey = key;
 }
 
-const summitIcon = L.divIcon({
-  className: "summit-icon-wrap",
-  html: '<div class="summit-icon"><i class="fa-solid fa-mountain" aria-hidden="true"></i></div>',
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
-  popupAnchor: [0, -18],
-});
+const pointIcons = {
+    mountain: L.divIcon({
+        className: "summit-icon-wrap",
+        html: '<div class="summit-icon"><i class="fa-solid fa-mountain"></i></div>',
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+        popupAnchor: [0, -18]
+    }),
 
-L.marker(MONT_BLANC, {
-  icon: summitIcon,
-  title: "Mont-Blanc",
-})
-  .addTo(map)
-  .bindPopup(
-    '<div class="summit-popup"><strong>Mont-Blanc</strong><br><span>Sommet des Alpes · 4 805 m</span></div>',
-  );
+    refuge: L.divIcon({
+        className: "summit-icon-wrap",
+        html: '<div class="summit-icon"><i class="fa-solid fa-house"></i></div>',
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+        popupAnchor: [0, -18]
+    })
+};
+
+const pointsOfInterest = [
+    {
+        title: "Mont-Blanc",
+        description: "Sommet des Alpes - 4 805 m",
+        coordinates: [45.8326, 6.8652],
+        icon: "mountain"
+    },
+    {
+        title: "Aiguille du Midi",
+        description: "Point de vue panoramique sur le massif.",
+        coordinates: [45.8797, 6.8875],
+        icon: "mountain"
+    },
+    {
+        title: "Refuge du Goûter",
+        description: "Refuge situé sur la voie normale du Mont-Blanc.",
+        coordinates: [45.8517, 6.8333],
+        icon: "refuge"
+    }
+];
+
+pointsOfInterest.forEach(point => {
+    L.marker(point.coordinates, {
+        icon: pointIcons[point.icon],
+        title: point.title
+    })
+    .addTo(map)
+    .bindPopup(`
+        <div class="summit-popup">
+            <strong>${point.title}</strong><br>
+            <span>${point.description}</span>
+        </div>
+    `);
+});
 
 const itineraryFiles = [
   { file: "p1p2.gpx", name: "Étape 1 · P1 → P2", color: "#FF2900" },
-  { file: "p2p3.gpx", name: "Étape 2 · P2 → P3", color: "#0008FF" },
-  { file: "p3p4.gpx", name: "Étape 3 · P3 → P4", color: "#0AD100" },
-  { file: "p4p5.gpx", name: "Étape 4 · P4 → P5", color: "#00E6FF" },
-  { file: "p5p6.gpx", name: "Étape 5 · P5 → P6", color: "#FFB700" },
-  { file: "p6p7.gpx", name: "Étape 6 · P6 → P7", color: "#FB00FF" },
+  { file: "p2p3.gpx", name: "Étape 2 · P2 → P3", color: "#FF2900" },
+  { file: "p3p4.gpx", name: "Étape 3 · P3 → P4", color: "#FF2900" },
+  { file: "p4p5.gpx", name: "Étape 4 · P4 → P5", color: "#FF2900" },
+  { file: "p5p6.gpx", name: "Étape 5 · P5 → P6", color: "#FF2900" },
+  { file: "p6p7.gpx", name: "Étape 6 · P6 → P7", color: "#FF2900" },
 ];
 
 const itineraryBounds = L.latLngBounds([MONT_BLANC]);

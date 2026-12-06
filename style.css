@@ -209,3 +209,20 @@ body {
     width: min(265px, calc(100vw - 24px));
   }
 }
+
+#coordinates-display {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(34, 34, 34, 0.97);
+    color: #ffffff;
+    border-radius: 8px;
+    font-size: 11px;
+    font-family: monospace;
+    pointer-events: none;
+}
