@@ -13,7 +13,7 @@ const map = L.map("map", {
   maxZoom: 19,
 }).setView(MONT_BLANC, INITIAL_ZOOM);
 
-const coordinatesDisplay = document.getElementById("coordinates");
+const coordinatesDisplay = document.getElementById("coordinates-display");
 
 function updateCoordinates(latlng) {
   if (!coordinatesDisplay) return;
@@ -512,8 +512,18 @@ let elevationChart = null;
 let selectedItineraryLine = null;
 const SELECTED_ITINERARY_COLOR = "#16a34a";
 
+function updateCoordinatesPosition() {
+  if (!coordinatesDisplay) return;
+
+  coordinatesDisplay.classList.toggle(
+    "elevation-open",
+    !elevationPanel.hidden && window.matchMedia("(max-width: 600px)").matches
+  );
+}
+
 function closeElevationPanel() {
   elevationPanel.hidden = true;
+  updateCoordinatesPosition();
 }
 
 document
@@ -522,6 +532,7 @@ document
 
 function showElevationProfile(itinerary, profile) {
   elevationPanel.hidden = false;
+  updateCoordinatesPosition();
 
   elevationTitle.textContent = `Profil altimétrique · ${itinerary.name}`;
 
@@ -744,8 +755,6 @@ async function loadItinerary(itinerary) {
   itineraryBounds.extend(line.getBounds());
 }
 
-Promise.allSettled(itineraryFiles.map(loadItinerary))
-
 map.on("click", () => {
   closeElevationPanel();
 });
@@ -794,3 +803,5 @@ document.addEventListener("click", (event) => {
     setSettingsOpen(false);
   }
 });
+
+window.addEventListener("resize", updateCoordinatesPosition);
