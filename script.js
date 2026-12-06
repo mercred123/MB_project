@@ -228,6 +228,84 @@ const pointsOfInterest = [
     coordinates: [46.02817, 7.1436],
     icon: "transport",
   },
+  {
+    title: "Refuge",
+    description: "Refuge 1",
+    coordinates: [45.900556, 6.799444],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 2",
+    coordinates: [45.938611, 6.800556],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 3",
+    coordinates: [45.941111, 6.806389],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 4",
+    coordinates: [45.922222, 6.829444],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 5",
+    coordinates: [45.981667, 6.891944],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 6",
+    coordinates: [45.995000, 6.927778],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 7",
+    coordinates: [46.001667, 6.947500],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 8",
+    coordinates: [46.026667, 6.970000],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 9",
+    coordinates: [46.030000, 6.976667],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 10",
+    coordinates: [46.022778, 7.004722],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 11",
+    coordinates: [46.020000, 7.011111],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 12",
+    coordinates: [46.029722, 7.093056],
+    icon: "refuge",
+  },
+  {
+    title: "Refuge",
+    description: "Refuge 13",
+    coordinates: [46.035000, 7.099722],
+    icon: "refuge",
+  },
 ];
 
 pointsOfInterest.forEach((point) => {
