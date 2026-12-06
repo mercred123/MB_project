@@ -1,0 +1,211 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #e9eee9;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #e9eee9;
+}
+
+.settings {
+  position: absolute;
+  z-index: 1000;
+  top: 18px;
+  right: 18px;
+}
+
+.settings-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(30, 48, 39, 0.1);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.96);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.settings-button i {
+  font-size: 19px;
+}
+
+.settings-panel {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  width: 265px;
+  padding: 17px;
+  border: 1px solid rgba(30, 48, 39, 0.09);
+  border-radius: 15px;
+  background: rgba(34, 34, 34, 0.97);
+  color: #ffffff;
+}
+
+.settings-panel[hidden] {
+  display: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.panel-heading h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.close-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #77837c;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  color: #a9cfbb;
+}
+
+.layer-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 9px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.layer-choice:hover {
+  background: #5f635f;
+}
+
+.layer-choice input {
+  accent-color: #397b59;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.choice-copy strong,
+.choice-copy small {
+  display: block;
+}
+
+.choice-copy strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.choice-copy small {
+  margin-top: 3px;
+  color: #78857d;
+  font-size: 10px;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.8) !important;
+}
+
+.leaflet-control-zoom a {
+  color: #31483b !important;
+}
+
+.summit-icon-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.summit-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #263d31;
+  border-radius: 50%;
+  background: #fff;
+  color: #d64d35;
+  box-shadow: 0 2px 9px rgba(0, 0, 0, 0.28);
+  font-size: 17px;
+}
+
+.summit-popup strong,
+.track-popup strong {
+  font-size: 13px;
+  color: #26352d;
+}
+
+.summit-popup span,
+.track-popup span {
+  display: inline-block;
+  margin-top: 3px;
+  color: #748078;
+  font-size: 11px;
+}
+
+.leaflet-popup-content {
+  margin: 11px 14px;
+}
+
+@media (max-width: 600px) {
+  .settings {
+    top: 12px;
+    right: 12px;
+  }
+
+  .settings-button {
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+  }
+
+  .settings-panel {
+    top: 51px;
+    width: min(265px, calc(100vw - 24px));
+  }
+}

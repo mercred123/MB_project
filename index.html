@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f6">
+    <meta name="description" content="Carte interactive du massif du Mont-Blanc et de ses itinéraires.">
+    <title>IM_project</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <main id="map"></main>
+
+    <div class="settings">
+        <button id="settingsButton" class="settings-button" type="button" aria-expanded="false"
+            aria-controls="settingsPanel">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+        </button>
+
+        <section id="settingsPanel" class="settings-panel" hidden>
+            <div class="panel-heading">
+                <h1>Fonds de carte</h1>
+                <button id="closeSettings" class="close-button" type="button">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div id="basemapOptions"></div>
+        </section>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
