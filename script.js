@@ -11,20 +11,19 @@ const map = L.map("map", {
 const coordinatesDisplay = document.getElementById("coordinates");
 
 function updateCoordinates(latlng) {
-    if (!coordinatesDisplay) return;
+  if (!coordinatesDisplay) return;
 
-    coordinatesDisplay.textContent =
-        `Lat : ${latlng.lat.toFixed(5)} | Lon : ${latlng.lng.toFixed(5)}`;
+  coordinatesDisplay.textContent = `${latlng.lat.toFixed(5)} | ${latlng.lng.toFixed(5)}`;
 }
 
 map.on("mousemove", function (e) {
-    updateCoordinates(e.latlng);
+  updateCoordinates(e.latlng);
 });
 
 map.on("move", function () {
-    if (window.matchMedia("(hover: none)").matches) {
-        updateCoordinates(map.getCenter());
-    }
+  if (window.matchMedia("(hover: none)").matches) {
+    updateCoordinates(map.getCenter());
+  }
 });
 
 updateCoordinates(map.getCenter());
@@ -113,51 +112,104 @@ function switchBasemap(key) {
 }
 
 const pointIcons = {
-    mountain: L.divIcon({
-        className: "summit-icon-wrap",
-        html: '<div class="summit-icon"><i class="fa-solid fa-mountain"></i></div>',
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
-        popupAnchor: [0, -18]
-    }),
+  mountain: {
+    icon: "fa-solid fa-mountain",
+    color: "#FF2900",
+  },
 
-    refuge: L.divIcon({
-        className: "summit-icon-wrap",
-        html: '<div class="summit-icon"><i class="fa-solid fa-house"></i></div>',
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
-        popupAnchor: [0, -18]
-    })
+  refuge: {
+    icon: "fa-solid fa-house",
+    color: "#00BFFF",
+  },
+
+  interest: {
+    icon: "fa-solid fa-flag",
+    color: "#167e3e",
+  },
+
+  transport: {
+    icon: "fa-solid fa-bus-simple",
+    color: "#FFC107",
+  },
 };
 
+function createPointIcon(type) {
+  const config = pointIcons[type] || pointIcons.interest;
+
+  return L.divIcon({
+    className: "summit-icon-wrap",
+    html: `
+      <div class="summit-icon" style="
+        border-color: ${config.color};
+        color: ${config.color};
+      ">
+        <i class="${config.icon}" style="
+          color: ${config.color};
+        "></i>
+      </div>
+    `,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -18],
+  });
+}
+
 const pointsOfInterest = [
-    {
-        title: "Mont-Blanc",
-        description: "Sommet des Alpes - 4 805 m",
-        coordinates: [45.8326, 6.8652],
-        icon: "mountain"
-    },
-    {
-        title: "Aiguille du Midi",
-        description: "Point de vue panoramique sur le massif.",
-        coordinates: [45.8797, 6.8875],
-        icon: "mountain"
-    },
-    {
-        title: "Refuge du Goûter",
-        description: "Refuge situé sur la voie normale du Mont-Blanc.",
-        coordinates: [45.8517, 6.8333],
-        icon: "refuge"
-    }
+  {
+    title: "Mont-Blanc",
+    description: "Sommet des Alpes - 4 805 m",
+    coordinates: [45.8326, 6.8652],
+    icon: "mountain",
+  },
+  {
+    title: "P1",
+    description: "P1",
+    coordinates: [45.89399, 6.79795],
+    icon: "interest",
+  },
+  {
+    title: "P2",
+    description: "P2",
+    coordinates: [45.92792, 6.82773],
+    icon: "interest",
+  },
+  {
+    title: "P3",
+    description: "P3",
+    coordinates: [45.96136, 6.88778],
+    icon: "interest",
+  },
+  {
+    title: "P4",
+    description: "P4",
+    coordinates: [46.01815, 6.9403],
+    icon: "interest",
+  },
+  {
+    title: "P5",
+    description: "P5",
+    coordinates: [46.023, 7.00481],
+    icon: "interest",
+  },
+  {
+    title: "P6",
+    description: "P6",
+    coordinates: [46.02991, 7.09311],
+    icon: "interest",
+  },
+  {
+    title: "Transport",
+    description: "Transport",
+    coordinates: [46.02817, 7.1436],
+    icon: "transport",
+  },
 ];
 
-pointsOfInterest.forEach(point => {
-    L.marker(point.coordinates, {
-        icon: pointIcons[point.icon],
-        title: point.title
-    })
-    .addTo(map)
-    .bindPopup(`
+pointsOfInterest.forEach((point) => {
+  L.marker(point.coordinates, {
+    icon: createPointIcon(point.icon),
+    title: point.title,
+  }).addTo(map).bindPopup(`
         <div class="summit-popup">
             <strong>${point.title}</strong><br>
             <span>${point.description}</span>
