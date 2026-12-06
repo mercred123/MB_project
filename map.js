@@ -153,7 +153,7 @@ const pointIcons = {
   ville: {
     icon: "fa-solid fa-city",
     color: "#ea00ff",
-  }
+  },
 };
 
 function createPointIcon(type) {
@@ -424,7 +424,6 @@ function createRefugePopup(refuge) {
   `;
 }
 
-
 pointsOfInterest.forEach((point) => {
   const marker = L.marker(point.coordinates, {
     icon: createPointIcon(point.icon),
@@ -492,7 +491,6 @@ function coordinatesForCopy(point) {
   return `${point.coordinates[0]}, ${point.coordinates[1]}`;
 }
 
-
 const itineraryFiles = [
   { file: "p1p2.gpx", name: "Étape 1 · P1 → P2", color: "#FF2900" },
   { file: "p2p3.gpx", name: "Étape 2 · P2 → P3", color: "#FF2900" },
@@ -504,6 +502,115 @@ const itineraryFiles = [
 
 const itineraryBounds = L.latLngBounds([MONT_BLANC]);
 const itineraryGroup = L.featureGroup().addTo(map);
+
+const elevationPanel = document.getElementById("elevationPanel");
+const elevationTitle = document.getElementById("elevationTitle");
+const elevationCanvas = document.getElementById("elevationChart");
+
+let elevationChart = null;
+
+let selectedItineraryLine = null;
+const SELECTED_ITINERARY_COLOR = "#16a34a";
+
+function closeElevationPanel() {
+  elevationPanel.hidden = true;
+}
+
+document
+  .getElementById("closeElevation")
+  ?.addEventListener("click", closeElevationPanel);
+
+function showElevationProfile(itinerary, profile) {
+  elevationPanel.hidden = false;
+
+  elevationTitle.textContent = `Profil altimétrique · ${itinerary.name}`;
+
+  const validProfile = profile.filter(
+    (point) =>
+      Number.isFinite(point.distance) && Number.isFinite(point.elevation),
+  );
+
+  if (elevationChart) {
+    elevationChart.destroy();
+    elevationChart = null;
+  }
+
+  if (!validProfile.length) {
+    elevationTitle.textContent = `${itinerary.name} · Altitudes indisponibles`;
+    return;
+  }
+
+  elevationChart = new Chart(elevationCanvas, {
+    type: "line",
+
+    data: {
+      labels: validProfile.map((point) => point.distance.toFixed(2)),
+
+      datasets: [
+        {
+          label: "Altitude",
+          data: validProfile.map((point) => point.elevation),
+          borderColor: SELECTED_ITINERARY_COLOR,
+          backgroundColor: "rgba(22, 163, 74, 0.14)",
+          borderWidth: 2.5,
+          pointRadius: 0,
+          pointHitRadius: 10,
+          tension: 0.2,
+          fill: true,
+        },
+      ],
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      interaction: {
+        intersect: false,
+        mode: "index",
+      },
+
+      plugins: {
+        legend: {
+          display: false,
+        },
+
+        tooltip: {
+          callbacks: {
+            title: (items) => `${items[0].label} km`,
+            label: (context) => ` ${Math.round(context.parsed.y)} m`,
+          },
+        },
+      },
+
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Distance (km)",
+          },
+          ticks: {
+            maxTicksLimit: 8,
+            maxRotation: 0,
+          },
+          grid: {
+            display: false,
+          },
+        },
+
+        y: {
+          title: {
+            display: true,
+            text: "Altitude (m)",
+          },
+          ticks: {
+            callback: (value) => `${value} m`,
+          },
+        },
+      },
+    },
+  });
+}
 
 async function loadItinerary(itinerary) {
   const url = "MB_Itin%C3%A9raires/" + itinerary.file;
@@ -522,19 +629,50 @@ async function loadItinerary(itinerary) {
   }
 
   const trackPoints = Array.from(xml.getElementsByTagNameNS("*", "trkpt"));
-
   const routePoints = Array.from(xml.getElementsByTagNameNS("*", "rtept"));
 
-  const points = (trackPoints.length ? trackPoints : routePoints)
-    .map((point) => [
-      Number(point.getAttribute("lat")),
-      Number(point.getAttribute("lon")),
-    ])
-    .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+  const sourcePoints = trackPoints.length ? trackPoints : routePoints;
 
-  if (points.length < 2) {
+  const gpsPoints = sourcePoints
+    .map((point) => {
+      const elevationElement = Array.from(point.children).find(
+        (child) => child.localName === "ele",
+      );
+
+      return {
+        lat: Number(point.getAttribute("lat")),
+        lon: Number(point.getAttribute("lon")),
+        elevation: elevationElement
+          ? Number(elevationElement.textContent)
+          : null,
+      };
+    })
+    .filter(
+      (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon),
+    );
+
+  const points = gpsPoints.map((point) => [point.lat, point.lon]);
+
+  if (gpsPoints.length < 2) {
     throw new Error(`Aucun tracé GPS exploitable dans ${itinerary.file}`);
   }
+
+  let totalDistance = 0;
+
+  const elevationProfile = gpsPoints.map((point, index) => {
+    if (index > 0) {
+      const previous = gpsPoints[index - 1];
+
+      totalDistance += L.latLng(previous.lat, previous.lon).distanceTo(
+        L.latLng(point.lat, point.lon),
+      );
+    }
+
+    return {
+      distance: totalDistance / 1000,
+      elevation: point.elevation,
+    };
+  });
 
   const line = L.polyline(points, {
     color: itinerary.color,
@@ -544,6 +682,30 @@ async function loadItinerary(itinerary) {
     lineJoin: "round",
   }).addTo(itineraryGroup);
 
+  line.on("mouseover", () => {
+    line.setStyle({
+      color: SELECTED_ITINERARY_COLOR,
+      weight: 7,
+      opacity: 1,
+    });
+  });
+
+  line.on("mouseout", () => {
+    if (line === selectedItineraryLine) {
+      line.setStyle({
+        color: SELECTED_ITINERARY_COLOR,
+        weight: 7,
+        opacity: 1,
+      });
+    } else {
+      line.setStyle({
+        color: itinerary.color,
+        weight: 5,
+        opacity: 0.92,
+      });
+    }
+  });
+
   line.bindPopup(
     '<div class="track-popup"><strong>' +
       itinerary.name +
@@ -552,8 +714,41 @@ async function loadItinerary(itinerary) {
       " points GPS</span></div>",
   );
 
+  line.on("click", (event) => {
+    if (event.originalEvent) {
+      L.DomEvent.stopPropagation(event.originalEvent);
+    }
+
+    if (selectedItineraryLine && selectedItineraryLine !== line) {
+      const previousItinerary = selectedItineraryLine.itineraryData;
+
+      selectedItineraryLine.setStyle({
+        color: previousItinerary.color,
+        weight: 5,
+        opacity: 0.92,
+      });
+    }
+
+    selectedItineraryLine = line;
+    line.itineraryData = itinerary;
+
+    line.setStyle({
+      color: SELECTED_ITINERARY_COLOR,
+      weight: 7,
+      opacity: 1,
+    });
+
+    showElevationProfile(itinerary, elevationProfile);
+  });
+
   itineraryBounds.extend(line.getBounds());
 }
+
+Promise.allSettled(itineraryFiles.map(loadItinerary))
+
+map.on("click", () => {
+  closeElevationPanel();
+});
 
 Promise.allSettled(itineraryFiles.map(loadItinerary)).then((results) => {
   const failures = results.filter((result) => result.status === "rejected");
