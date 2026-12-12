@@ -1158,6 +1158,31 @@ closeToolsButton.addEventListener("click", () => {
   setToolsOpen(false);
 });
 
+const toolsNavItems = document.querySelectorAll(".tools-nav-item");
+const toolsSections = document.querySelectorAll(".tools-section");
+
+toolsNavItems.forEach((button) => {
+  button.addEventListener("click", () => {
+    const target = button.dataset.section;
+
+    toolsNavItems.forEach((item) => {
+      item.classList.remove("active");
+    });
+
+    toolsSections.forEach((section) => {
+      section.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const targetSection = document.getElementById(`section-${target}`);
+
+    if (targetSection) {
+      targetSection.classList.add("active");
+    }
+  });
+});
+
 map.on("movestart zoomstart", () => {
   map.getContainer().classList.add("map-moving");
 });

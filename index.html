@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f7f8f6">
-    <meta name="description" content="Carte interactive du massif du Mont-Blanc et de ses itinéraires.">
+    <meta name="description" content="">
     <title>IM_project</title>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -37,8 +37,7 @@
     </div>
 
     <div class="tools-panel-container">
-        <button id="toolsButton" class="tools-button" type="button" aria-expanded="false" aria-controls="toolsPanel"
-            aria-label="Ouvrir le panneau">
+        <button id="toolsButton" class="tools-button" type="button" aria-expanded="false" aria-controls="toolsPanel">
             <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
         </button>
 
@@ -51,9 +50,54 @@
                 </button>
             </div>
 
+
             <div class="tools-content">
-                <!-- SOON -->
+                <div class="tools-main">
+                    <section class="tools-section active" id="section-materiels">
+                        <p>materiels</p>
+                    </section>
+                    <section class="tools-section" id="section-refuges">
+                        <p>refuges</p>
+                    </section>
+                    <section class="tools-section" id="section-autorisations">
+                        <p>autorisations</p>
+                    </section>
+                    <section class="tools-section" id="section-tarifs">
+                        <p>tarifs</p>
+                    </section>
+                    <section class="tools-section" id="section-itineraires">
+                        <p>itinéraires</p>
+                    </section>
+                    <section class="tools-section" id="section-transport">
+                        <p>transport</p>
+                    </section>
+                </div>
+
+                <nav class="tools-sidebar" aria-label="Navigation des outils">
+                    <button class="tools-nav-item active" data-section="materiels" title="Matériels"
+                        aria-label="Matériels">
+                        <i class="fa-solid fa-toolbox"></i>
+                    </button>
+                    <button class="tools-nav-item" data-section="refuges" title="Refuges" aria-label="Refuges">
+                        <i class="fa-solid fa-house-chimney"></i>
+                    </button>
+                    <button class="tools-nav-item" data-section="autorisations" title="Autorisations"
+                        aria-label="Autorisations">
+                        <i class="fa-solid fa-file-circle-check"></i>
+                    </button>
+                    <button class="tools-nav-item" data-section="tarifs" title="Tarifs" aria-label="Tarifs">
+                        <i class="fa-solid fa-euro-sign"></i>
+                    </button>
+                    <button class="tools-nav-item" data-section="itineraires" title="Itinéraires"
+                        aria-label="Itinéraires">
+                        <i class="fa-solid fa-route"></i>
+                    </button>
+                    <button class="tools-nav-item" data-section="transport" title="Transport" aria-label="Transport">
+                        <i class="fa-solid fa-bus"></i>
+                    </button>
+                </nav>
             </div>
+
         </section>
     </div>
 
