@@ -16,15 +16,14 @@ const map = L.map("map", {
   maxZoom: 19,
 }).setView(MONT_BLANC, INITIAL_ZOOM);
 
-map.createPane("maplibrePane");
-map.getPane("maplibrePane").style.zIndex = "350";
+map.createPane("maplibrePane").style.zIndex = "350";
 
 const coordinatesDisplay = document.getElementById("coordinates-display");
 
 function updateCoordinates(latlng) {
-  if (!coordinatesDisplay) return;
-
-  coordinatesDisplay.textContent = `${latlng.lat.toFixed(5)} | ${latlng.lng.toFixed(5)}`;
+  if (coordinatesDisplay) {
+    coordinatesDisplay.textContent = `${latlng.lat.toFixed(5)} | ${latlng.lng.toFixed(5)}`;
+  }
 }
 
 map.on("mousemove", ({ latlng }) => updateCoordinates(latlng));
@@ -32,9 +31,8 @@ map.on("mousemove", ({ latlng }) => updateCoordinates(latlng));
 let coordinateFrame = null;
 
 map.on("move", () => {
-  if (!window.matchMedia("(hover: none)").matches) return;
-
-  if (coordinateFrame !== null) return;
+  if (!window.matchMedia("(hover: none)").matches || coordinateFrame !== null)
+    return;
 
   coordinateFrame = requestAnimationFrame(() => {
     updateCoordinates(map.getCenter());
@@ -50,7 +48,6 @@ const BASEMAPS = {
     description: "Satellite + routes et labels vectoriels",
     maxZoom: 19,
   },
-
   EWI: {
     name: "Esri World Imagery",
     description: "Vue satellite mondiale",
@@ -60,7 +57,6 @@ const BASEMAPS = {
     attribution:
       'Tiles © <a href="https://www.esri.com/">Esri</a> · Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
   },
-
   osm: {
     name: "OpenStreetMap",
     description: "Classique",
@@ -70,7 +66,6 @@ const BASEMAPS = {
     attribution:
       '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   },
-
   topo: {
     name: "OpenTopoMap",
     description: "Relief et topographie",
@@ -80,7 +75,6 @@ const BASEMAPS = {
     attribution:
       '© <a href="https://opentopomap.org/">OpenTopoMap</a> · © OpenStreetMap contributors (CC-BY-SA)',
   },
-
   openhiking: {
     name: "OpenHikingMap",
     description: "Carte spécialisée randonnée",
@@ -90,7 +84,6 @@ const BASEMAPS = {
     attribution:
       '<a href="https://wiki.openstreetmap.org/wiki/OpenHikingMap">© OpenHikingMap</a> · <a href="https://openmaps.fr/donate">Donation</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
   },
-
   EOX: {
     name: "EOX Sentinel-2 Cloudless",
     description: "Satellite mondial",
@@ -120,15 +113,7 @@ function getOsmVectorStyle() {
     osmVectorStylePromise = fetch(
       "https://tiles.openfreemap.org/styles/liberty",
     )
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(
-            `Erreur HTTP ${response.status} pour le style vectoriel`,
-          );
-        }
-
-        return response.json();
-      })
+      .then((response) => response.json())
       .then((style) => {
         style.layers = style.layers
           .filter(
@@ -153,10 +138,6 @@ function getOsmVectorStyle() {
           });
 
         return style;
-      })
-      .catch((error) => {
-        osmVectorStylePromise = null;
-        throw error;
       });
   }
 
@@ -164,40 +145,24 @@ function getOsmVectorStyle() {
 }
 
 async function addEwiOsmLayer() {
-  if (!map.hasLayer(ewiImagery)) {
-    ewiImagery.addTo(map);
+  if (!map.hasLayer(ewiImagery)) ewiImagery.addTo(map);
+
+  if (!osmVectorLayer) {
+    const style = await getOsmVectorStyle();
+
+    osmVectorLayer = L.maplibreGL({
+      style,
+      interactive: false,
+      pane: "maplibrePane",
+    });
+
+    osmVectorLayer.on("add", () => {
+      osmVectorLayer.getMaplibreMap()?.once("load", () => map.invalidateSize());
+    });
   }
 
-  try {
-    if (!osmVectorLayer) {
-      const style = await getOsmVectorStyle();
-
-      osmVectorLayer = L.maplibreGL({
-        style,
-        interactive: false,
-        pane: "maplibrePane",
-      });
-
-      osmVectorLayer.on("add", () => {
-        const maplibreMap = osmVectorLayer.getMaplibreMap();
-
-        if (!maplibreMap) return;
-
-        maplibreMap.on("error", (event) => {
-          console.error("Erreur MapLibre :", event.error || event);
-        });
-
-        maplibreMap.once("load", () => {
-          map.invalidateSize();
-        });
-      });
-    }
-
-    if (activeBasemapKey === "EWI_OSM" && !map.hasLayer(osmVectorLayer)) {
-      osmVectorLayer.addTo(map);
-    }
-  } catch (error) {
-    console.error("Impossible de charger la carte vectorielle :", error);
+  if (activeBasemapKey === "EWI_OSM" && !map.hasLayer(osmVectorLayer)) {
+    osmVectorLayer.addTo(map);
   }
 }
 
@@ -236,7 +201,6 @@ Object.entries(BASEMAPS).forEach(([key, config], index) => {
 
 async function switchBasemap(key) {
   if (key === activeBasemapKey) return;
-  if (key !== "EWI_OSM" && !layers[key]) return;
 
   if (activeBasemapKey === "EWI_OSM") {
     map.removeLayer(ewiImagery);
@@ -244,7 +208,7 @@ async function switchBasemap(key) {
     if (osmVectorLayer && map.hasLayer(osmVectorLayer)) {
       map.removeLayer(osmVectorLayer);
     }
-  } else if (activeBasemapKey && layers[activeBasemapKey]) {
+  } else if (activeBasemapKey) {
     map.removeLayer(layers[activeBasemapKey]);
   }
 
@@ -265,25 +229,21 @@ const pointIcons = {
     color: "#f06435",
     label: "Sommet",
   },
-
   refuge: {
     icon: "fa-solid fa-house",
     color: "#159bd1",
     label: "Refuge",
   },
-
   interest: {
     icon: "fa-solid fa-location-dot",
     color: "#239b68",
     label: "Point d'intérêt",
   },
-
   transport: {
     icon: "fa-solid fa-bus-simple",
     color: "#d99b18",
     label: "Transport",
   },
-
   ville: {
     icon: "fa-solid fa-city",
     color: "#ad69cf",
@@ -296,15 +256,11 @@ function createPointIcon(type) {
 
   return L.divIcon({
     className: "summit-icon-wrap",
-
     html: `
-      <div class="summit-icon"
-           style="--marker-color:${config.color}"
-           title="${config.label}">
+      <div class="summit-icon" style="--marker-color:${config.color}" title="${config.label}">
         <i class="${config.icon}"></i>
       </div>
     `,
-
     iconSize: [24, 24],
     iconAnchor: [12, 12],
     popupAnchor: [0, -15],
@@ -332,139 +288,12 @@ function escapeHTML(value = "") {
   );
 }
 
-const sleepRefugesList = document.getElementById("sleepRefugesList");
-
-function displaySleepRefuges() {
-  if (!sleepRefugesList) return;
-
-  const sleepRefuges = refuges.filter((refuge) => refuge.sleephere === true);
-
-  if (sleepRefuges.length === 0) {
-    sleepRefugesList.innerHTML = `
-      <p class="sleep-refuges-empty">
-        Aucun hébergement disponible.
-      </p>
-    `;
-    return;
-  }
-
-  sleepRefugesList.innerHTML = sleepRefuges
-    .map(
-      (refuge) => `
-  <article class="sleep-refuge-card">
-    <div class="sleep-refuge-content">
-      <div class="sleep-refuge-top">
-        <div class="sleep-refuge-icon">
-          <i class="fa-solid fa-bed"></i>
-        </div>
-
-        <div class="sleep-refuge-title">
-          <h3>${escapeHTML(refuge.title)}</h3>
-          <span>${escapeHTML(refuge.description || "Hébergement de montagne")}</span>
-        </div>
-      </div>
-
-      <div class="sleep-refuge-infos">
-        <div class="sleep-refuge-info">
-          <i class="fa-solid fa-users"></i>
-          <span>${escapeHTML(refuge.capacity ?? "—")} places</span>
-        </div>
-      </div>
-
-      <div class="sleep-refuge-actions">
-        <button class="sleep-refuge-locate" type="button"
-          data-lat="${getPointCoordinates(refuge)?.[0] ?? ""}"
-          data-lng="${getPointCoordinates(refuge)?.[1] ?? ""}">
-          <i class="fa-solid fa-location-dot"></i>
-          Voir sur la carte
-        </button>
-
-        ${
-          refuge.website
-            ? `
-          <a href="${escapeHTML(refuge.website)}" target="_blank"
-            rel="noopener noreferrer" class="sleep-refuge-website">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-          </a>`
-            : ""
-        }
-      </div>
-    </div>
-
-    ${
-      refuge.image
-        ? `
-      <div class="sleep-refuge-image">
-        <img src="${escapeHTML(refuge.image)}"
-          alt="Photo de ${escapeHTML(refuge.title)}"
-          loading="lazy">
-      </div>
-    `
-        : ""
-    }
-  </article>
-`,
-    )
-    .join("");
-
-  sleepRefugesList
-    .querySelectorAll(".sleep-refuge-locate")
-    .forEach((button) => {
-      button.addEventListener("click", () => {
-        const latValue = button.dataset.lat;
-        const lngValue = button.dataset.lng;
-
-        if (!latValue || !lngValue) return;
-
-        const lat = Number(latValue);
-        const lng = Number(lngValue);
-
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-        const refuge = refuges.find((item) => {
-          const coordinates = getPointCoordinates(item);
-
-          return (
-            coordinates && coordinates[0] === lat && coordinates[1] === lng
-          );
-        });
-
-        if (!refuge) return;
-
-        const marker = markersByPoint.get(refuge);
-
-        setToolsOpen(false);
-
-        setTimeout(() => {
-          map.invalidateSize({
-            animate: false,
-            pan: false,
-          });
-
-          map.flyTo([lat, lng], 16, {
-            duration: 1.2,
-          });
-
-          if (marker) {
-            map.once("moveend", () => {
-              marker.openPopup();
-            });
-          }
-        }, 400);
-      });
-    });
-}
-
-displaySleepRefuges();
-
 function getPointCoordinates(point) {
   const coordinates = Array.isArray(point.coordinates)
     ? point.coordinates
     : [point.latitude, point.longitude];
 
-  if (coordinates.some((value) => value == null || value === "")) {
-    return null;
-  }
+  if (coordinates.some((value) => value == null || value === "")) return null;
 
   const [lat, lng] = coordinates.map(Number);
 
@@ -475,11 +304,101 @@ function getPointCoordinates(point) {
     lat > 90 ||
     lng < -180 ||
     lng > 180
-  ) {
+  )
     return null;
-  }
 
   return [lat, lng];
+}
+
+const markersByPoint = new Map();
+
+function displaySleepRefuges() {
+  const list = document.getElementById("sleepRefugesList");
+  if (!list) return;
+
+  const sleepRefuges = refuges.filter((refuge) => refuge.sleephere === true);
+
+  list.innerHTML = sleepRefuges.length
+    ? sleepRefuges
+        .map((refuge) => {
+          const coordinates = getPointCoordinates(refuge);
+
+          return `
+          <article class="sleep-refuge-card">
+            <div class="sleep-refuge-content">
+              <div class="sleep-refuge-top">
+                <div class="sleep-refuge-icon"><i class="fa-solid fa-bed"></i></div>
+                <div class="sleep-refuge-title">
+                  <h3>${escapeHTML(refuge.title)}</h3>
+                  <span>${escapeHTML(refuge.description || "Hébergement de montagne")}</span>
+                </div>
+              </div>
+
+              <div class="sleep-refuge-infos">
+                <div class="sleep-refuge-info">
+                  <i class="fa-solid fa-users"></i>
+                  <span>${escapeHTML(refuge.capacity ?? "—")} places</span>
+                </div>
+              </div>
+
+              <div class="sleep-refuge-actions">
+                <button class="sleep-refuge-locate" type="button"
+                  data-lat="${coordinates?.[0] ?? ""}"
+                  data-lng="${coordinates?.[1] ?? ""}">
+                  <i class="fa-solid fa-location-dot"></i>
+                  Voir sur la carte
+                </button>
+
+                ${
+                  refuge.website
+                    ? `
+                  <a href="${escapeHTML(refuge.website)}" target="_blank"
+                    rel="noopener noreferrer" class="sleep-refuge-website">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>`
+                    : ""
+                }
+              </div>
+            </div>
+
+            ${
+              refuge.image
+                ? `
+              <div class="sleep-refuge-image">
+                <img src="${escapeHTML(refuge.image)}"
+                  alt="Photo de ${escapeHTML(refuge.title)}" loading="lazy">
+              </div>`
+                : ""
+            }
+          </article>
+        `;
+        })
+        .join("")
+    : '<p class="sleep-refuges-empty">Aucun hébergement disponible.</p>';
+
+  list.querySelectorAll(".sleep-refuge-locate").forEach((button) => {
+    button.addEventListener("click", () => {
+      const lat = Number(button.dataset.lat);
+      const lng = Number(button.dataset.lng);
+
+      const refuge = refuges.find((item) => {
+        const coordinates = getPointCoordinates(item);
+        return coordinates?.[0] === lat && coordinates?.[1] === lng;
+      });
+
+      if (!refuge) return;
+
+      const marker = markersByPoint.get(refuge);
+      setToolsOpen(false);
+
+      setTimeout(() => {
+        map.invalidateSize({ animate: false, pan: false });
+        map.flyTo([lat, lng], 16, { duration: 1.2 });
+
+        if (marker) map.once("moveend", () => marker.openPopup());
+      }, 400);
+    });
+  });
 }
 
 const MONTH_INDEX = {
@@ -528,12 +447,10 @@ function getGuardedMonths(periods = []) {
 
     if (matches.length < 2) continue;
 
-    const [startDay, startName] = [Number(matches[0][1]), matches[0][2]];
-
-    const [endDay, endName] = [Number(matches[1][1]), matches[1][2]];
-
-    const startMonth = MONTH_INDEX[startName];
-    const endMonth = MONTH_INDEX[endName];
+    const startDay = Number(matches[0][1]);
+    const startMonth = MONTH_INDEX[matches[0][2]];
+    const endDay = Number(matches[1][1]);
+    const endMonth = MONTH_INDEX[matches[1][2]];
 
     if (startMonth === undefined || endMonth === undefined) continue;
 
@@ -542,9 +459,8 @@ function getGuardedMonths(periods = []) {
       startDay > MONTH_LENGTHS[startMonth] ||
       endDay < 1 ||
       endDay > MONTH_LENGTHS[endMonth]
-    ) {
+    )
       continue;
-    }
 
     const start = MONTH_STARTS[startMonth] + startDay - 1;
     const end = MONTH_STARTS[endMonth] + endDay - 1;
@@ -567,11 +483,10 @@ function getGuardedMonths(periods = []) {
 
 function createRefugePopup(refuge) {
   const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-
   const guarding = refuge.guarding || [];
   const guardedMonths = getGuardedMonths(guarding);
-
   const coordinates = getPointCoordinates(refuge);
+
   const coordinatesText = coordinates
     ? `${coordinates[0]}, ${coordinates[1]}`
     : "Coordonnées indisponibles";
@@ -580,43 +495,29 @@ function createRefugePopup(refuge) {
     refuge.phone &&
       `
       <a class="refuge-action" href="tel:${escapeHTML(refuge.phone)}">
-        <i class="fa-solid fa-phone"></i>
-        Appeler
-      </a>
-    `,
-
+        <i class="fa-solid fa-phone"></i> Appeler
+      </a>`,
     refuge.mail &&
       `
       <a class="refuge-action" href="mailto:${escapeHTML(refuge.mail)}">
-        <i class="fa-solid fa-envelope"></i>
-        E-mail
-      </a>
-    `,
-
+        <i class="fa-solid fa-envelope"></i> E-mail
+      </a>`,
     refuge.website &&
       `
-      <a class="refuge-action"
-         href="${escapeHTML(refuge.website)}"
-         target="_blank"
-         rel="noopener noreferrer">
-        <i class="fa-solid fa-globe"></i>
-        Site
-      </a>
-    `,
+      <a class="refuge-action" href="${escapeHTML(refuge.website)}"
+        target="_blank" rel="noopener noreferrer">
+        <i class="fa-solid fa-globe"></i> Site
+      </a>`,
   ].filter(Boolean);
 
   return `
     <div class="refuge-card">
-
       <div class="refuge-header">
         <div>
           <h2>${escapeHTML(refuge.title || "Refuge non renseigné")}</h2>
-          <p>
-            ${escapeHTML(refuge.altitude ?? "—")} m
-            &nbsp; ${escapeHTML(refuge.capacity ?? "—")} places
-          </p>
+          <p>${escapeHTML(refuge.altitude ?? "—")} m
+            &nbsp; ${escapeHTML(refuge.capacity ?? "—")} places</p>
         </div>
-
         <div class="refuge-header-actions">
           <button class="refuge-close" aria-label="Fermer">
             <i class="fa-solid fa-xmark"></i>
@@ -627,9 +528,7 @@ function createRefugePopup(refuge) {
       ${
         contactLinks.length
           ? `
-        <div class="refuge-actions">
-          ${contactLinks.join("")}
-        </div>
+        <div class="refuge-actions">${contactLinks.join("")}</div>
       `
           : ""
       }
@@ -639,7 +538,6 @@ function createRefugePopup(refuge) {
           ? `
         <section class="refuge-section">
           <h3>Gardiennage</h3>
-
           <div class="refuge-calendar">
             ${months
               .map((month, index) => {
@@ -647,13 +545,10 @@ function createRefugePopup(refuge) {
 
                 return `
                 <div class="refuge-month${isGuarded ? " is-guarded" : ""}"
-                     title="${isGuarded ? "Gardé" : "Non gardé"}"
-                     aria-label="${month} : ${isGuarded ? "gardé" : "non gardé"}">
-
+                  title="${isGuarded ? "Gardé" : "Non gardé"}"
+                  aria-label="${month} : ${isGuarded ? "gardé" : "non gardé"}">
                   <div class="refuge-month-bar"
-                       style="background-color: ${isGuarded ? "#16a36a" : "#d9dee5"}">
-                  </div>
-
+                    style="background-color:${isGuarded ? "#16a36a" : "#d9dee5"}"></div>
                   <span>${month}</span>
                 </div>
               `;
@@ -665,10 +560,7 @@ function createRefugePopup(refuge) {
             ${guarding
               .map(
                 (period) => `
-              <div>
-                <span class="refuge-dot"></span>
-                ${escapeHTML(period)}
-              </div>
+              <div><span class="refuge-dot"></span>${escapeHTML(period)}</div>
             `,
               )
               .join("")}
@@ -680,13 +572,11 @@ function createRefugePopup(refuge) {
 
       <section class="refuge-section">
         <h3>Infos</h3>
-
         <div class="refuge-info-grid">
           <div class="refuge-info">
             <span>Capacité</span>
             <strong>${escapeHTML(refuge.capacity ?? "—")} places</strong>
           </div>
-
           <div class="refuge-info">
             <span>Altitude</span>
             <strong>${escapeHTML(refuge.altitude ?? "—")} m</strong>
@@ -698,18 +588,15 @@ function createRefugePopup(refuge) {
             <i class="fa-solid fa-location-dot"></i>
             ${escapeHTML(coordinatesText)}
           </span>
-
           <button class="refuge-copy">Copier</button>
         </div>
       </section>
-
     </div>
   `;
 }
 
 function createPointPopup(point) {
   const config = pointIcons[point.icon] || pointIcons.interest;
-
   const coordinates = getPointCoordinates(point);
 
   const coordinatesText = coordinates
@@ -718,56 +605,64 @@ function createPointPopup(point) {
 
   return `
     <div class="point-card">
-
       <div class="refuge-header point-header">
         <div class="point-title-group">
           <div>
             <h2>${escapeHTML(point.title || "Sans titre")}</h2>
             <p>${escapeHTML(config.label)}</p>
           </div>
-
         </div>
-
-          <button class="point-close" aria-label="Fermer">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+        <button class="point-close" aria-label="Fermer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
 
       ${
         point.description
           ? `
-            <section class="refuge-section point-description">
-              <h3>Description</h3>
-              <p>${escapeHTML(point.description)}</p>
-            </section>
-          `
+        <section class="refuge-section point-description">
+          <h3>Description</h3>
+          <p>${escapeHTML(point.description)}</p>
+        </section>
+      `
           : ""
       }
 
       <section class="refuge-section">
         <h3>Localisation</h3>
-
         <div class="refuge-coordinates">
           <span>
             <i class="fa-solid fa-location-dot"></i>
             ${escapeHTML(coordinatesText)}
           </span>
-
-          <button class="refuge-copy point-copy">
-            Copier
-          </button>
+          <button class="refuge-copy point-copy">Copier</button>
         </div>
       </section>
-
     </div>
   `;
 }
 
-const markersByPoint = new Map();
+function bindCopyButton(element, coordinates, pointStyle = false) {
+  element
+    .querySelector(pointStyle ? ".point-copy" : ".refuge-copy")
+    ?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+
+      await navigator.clipboard.writeText(coordinates.join(", "));
+
+      if (pointStyle) {
+        button.innerHTML = '<i class="fa-solid fa-check"></i> Copié';
+      } else {
+        button.textContent = "Copié !";
+        setTimeout(() => {
+          button.textContent = "Copier";
+        }, 1500);
+      }
+    });
+}
 
 pointsOfInterest.forEach((point) => {
   const coordinates = getPointCoordinates(point);
-
   if (!coordinates) return;
 
   const marker = L.marker(coordinates, {
@@ -794,23 +689,7 @@ pointsOfInterest.forEach((point) => {
         .querySelector(".refuge-close")
         ?.addEventListener("click", () => map.closePopup());
 
-      element
-        .querySelector(".refuge-copy")
-        ?.addEventListener("click", async (event) => {
-          const button = event.currentTarget;
-
-          try {
-            await navigator.clipboard.writeText(coordinates.join(", "));
-
-            button.textContent = "Copié !";
-
-            setTimeout(() => {
-              button.textContent = "Copier";
-            }, 1500);
-          } catch {
-            button.textContent = "Erreur";
-          }
-        });
+      bindCopyButton(element, coordinates);
     });
   } else {
     marker.bindPopup(createPointPopup(point), {
@@ -829,22 +708,12 @@ pointsOfInterest.forEach((point) => {
         .querySelector(".point-close")
         ?.addEventListener("click", () => map.closePopup());
 
-      element
-        .querySelector(".point-copy")
-        ?.addEventListener("click", async (event) => {
-          const button = event.currentTarget;
-
-          try {
-            await navigator.clipboard.writeText(coordinates.join(", "));
-
-            button.innerHTML = '<i class="fa-solid fa-check"></i> Copié';
-          } catch {
-            button.textContent = "Erreur";
-          }
-        });
+      bindCopyButton(element, coordinates, true);
     });
   }
 });
+
+displaySleepRefuges();
 
 const itineraryFiles = [
   { file: "p1p2.gpx", name: "Étape 1 · P1 → P2" },
@@ -888,6 +757,17 @@ document.getElementById("closeElevation")?.addEventListener("click", () => {
   map.closePopup();
 });
 
+function formatHikingTime(hours) {
+  const totalMinutes = Math.round(hours * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} h`;
+
+  return `${h} h ${m.toString().padStart(2, "0")}`;
+}
+
 function showElevationProfile(itinerary, profile) {
   elevationPanel.hidden = false;
   updateCoordinatesPosition();
@@ -912,56 +792,39 @@ function showElevationProfile(itinerary, profile) {
     const difference =
       validProfile[i].elevation - validProfile[i - 1].elevation;
 
-    if (difference > 0) {
-      elevationGain += difference;
-    } else {
-      elevationLoss += Math.abs(difference);
-    }
+    if (difference > 0) elevationGain += difference;
+    else elevationLoss += Math.abs(difference);
   }
 
   const totalDistance = validProfile[validProfile.length - 1].distance;
-
   const estimatedHours = totalDistance / 4 + elevationGain / 600;
-
-  const elevationUp = Math.round(elevationGain);
-  const elevationDown = Math.round(elevationLoss);
-  const distance = totalDistance.toFixed(2);
-  const estimatedTime = formatHikingTime(estimatedHours);
 
   elevationTitle.innerHTML = `
     <span>${escapeHTML(itinerary.name)}</span>
-
     <span class="elevation-stats">
-
       <span class="elevation-distance">
         <i class="fa-solid fa-route"></i>
-        ${distance} km
+        ${totalDistance.toFixed(2)} km
       </span>
-
       <span class="elevation-time">
         <i class="fa-regular fa-clock"></i>
-        ${estimatedTime}
+        ${formatHikingTime(estimatedHours)}
       </span>
-
       <span class="elevation-up">
         <i class="fa-solid fa-arrow-trend-up"></i>
-        +${elevationUp} m
+        +${Math.round(elevationGain)} m
       </span>
-
       <span class="elevation-down">
         <i class="fa-solid fa-arrow-trend-down"></i>
-        -${elevationDown} m
+        -${Math.round(elevationLoss)} m
       </span>
-
     </span>
   `;
 
   elevationChart = new Chart(elevationCanvas, {
     type: "line",
-
     data: {
       labels: validProfile.map((point) => point.distance.toFixed(2)),
-
       datasets: [
         {
           label: "Altitude",
@@ -976,21 +839,17 @@ function showElevationProfile(itinerary, profile) {
         },
       ],
     },
-
     options: {
       responsive: true,
       maintainAspectRatio: false,
-
       interaction: {
         intersect: false,
         mode: "index",
       },
-
       plugins: {
         legend: {
           display: false,
         },
-
         tooltip: {
           callbacks: {
             title: (items) => `${items[0].label} km`,
@@ -998,30 +857,25 @@ function showElevationProfile(itinerary, profile) {
           },
         },
       },
-
       scales: {
         x: {
           title: {
             display: true,
             text: "Distance (km)",
           },
-
           ticks: {
             maxTicksLimit: 8,
             maxRotation: 0,
           },
-
           grid: {
             display: false,
           },
         },
-
         y: {
           title: {
             display: true,
             text: "Altitude (m)",
           },
-
           ticks: {
             callback: (value) => `${value} m`,
           },
@@ -1031,30 +885,14 @@ function showElevationProfile(itinerary, profile) {
   });
 }
 
-function formatHikingTime(hours) {
-  const totalMinutes = Math.round(hours * 60);
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-
-  if (h === 0) return `${m} min`;
-  if (m === 0) return `${h} h`;
-
-  return `${h} h ${m.toString().padStart(2, "0")}`;
-}
-
 const itineraryCache = new Map();
 
-async function fetchItinerary(file) {
+function fetchItinerary(file) {
   if (!itineraryCache.has(file)) {
-    const promise = fetch(`MB_Itin%C3%A9raires/${file}`).then((response) => {
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} : ${file}`);
-      }
-
-      return response.text();
-    });
-
-    itineraryCache.set(file, promise);
+    itineraryCache.set(
+      file,
+      fetch(`MB_Itin%C3%A9raires/${file}`).then((response) => response.text()),
+    );
   }
 
   return itineraryCache.get(file);
@@ -1072,16 +910,12 @@ map.on("dragend", () => {
 
 async function loadItinerary(itinerary) {
   const gpxText = await fetchItinerary(itinerary.file);
-
   const xml = new DOMParser().parseFromString(gpxText, "application/xml");
-
-  if (xml.querySelector("parsererror")) {
-    throw new Error(`GPX invalide : ${itinerary.file}`);
-  }
 
   const trackPoints = Array.from(xml.getElementsByTagNameNS("*", "trkpt"));
   const routePoints = Array.from(xml.getElementsByTagNameNS("*", "rtept"));
   const sourcePoints = trackPoints.length ? trackPoints : routePoints;
+
   const gpsPoints = sourcePoints
     .map((point) => ({
       lat: Number(point.getAttribute("lat")),
@@ -1101,9 +935,7 @@ async function loadItinerary(itinerary) {
         point.lon <= 180,
     );
 
-  if (gpsPoints.length < 2) {
-    throw new Error(`Tracé GPS inexploitable : ${itinerary.file}`);
-  }
+  if (gpsPoints.length < 2) return;
 
   let totalDistance = 0;
 
@@ -1157,7 +989,6 @@ async function loadItinerary(itinerary) {
 
     selectedItineraryLine = line;
     updateLineStyle(line);
-
     showElevationProfile(itinerary, elevationProfile);
   });
 
@@ -1166,22 +997,17 @@ async function loadItinerary(itinerary) {
   line.bindPopup(
     `
     <div class="track-card">
-
       <div class="track-header">
-
         <div class="track-title-group">
           <span class="track-label">
             <i class="fa-solid fa-route"></i>
             ITINÉRAIRE
           </span>
-
           <h2>${escapeHTML(itinerary.name)}</h2>
         </div>
-
         <button class="track-close" aria-label="Fermer">
           <i class="fa-solid fa-xmark"></i>
         </button>
-
       </div>
     </div>
   `,
@@ -1214,31 +1040,22 @@ function updateLineStyle(line) {
 
   line.setStyle({
     color: selected ? SELECTED_ITINERARY_COLOR : line.itineraryData.color,
-
     weight: selected ? 7 : hovered ? 6 : 5,
-
-    opacity: selected ? 1 : hovered ? 1 : 0.75,
-
+    opacity: selected || hovered ? 1 : 0.75,
     dashArray: null,
   });
 }
 
 function clearSelectedItinerary() {
-  if (selectedItineraryLine) {
-    const previousLine = selectedItineraryLine;
-    selectedItineraryLine = null;
-    previousLine._hovered = false;
-    updateLineStyle(previousLine);
-  }
+  if (!selectedItineraryLine) return;
+
+  const previousLine = selectedItineraryLine;
+  selectedItineraryLine = null;
+  previousLine._hovered = false;
+  updateLineStyle(previousLine);
 }
 
-Promise.allSettled(itineraryFiles.map(loadItinerary)).then((results) => {
-  results
-    .filter((result) => result.status === "rejected")
-    .forEach((result) => {
-      console.error("Error GPX :", result.reason);
-    });
-});
+Promise.all(itineraryFiles.map(loadItinerary));
 
 const settingsButton = document.getElementById("settingsButton");
 const settingsPanel = document.getElementById("settingsPanel");
@@ -1257,9 +1074,7 @@ document
   ?.addEventListener("click", () => setSettingsOpen(false));
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    setSettingsOpen(false);
-  }
+  if (event.key === "Escape") setSettingsOpen(false);
 });
 
 const toolsButton = document.getElementById("toolsButton");
@@ -1279,18 +1094,12 @@ function refreshMapSize() {
 
 function setToolsOpen(open) {
   toolsPanel.hidden = !open;
-
   document.body.classList.toggle("tools-open", open);
-
   toolsButton.setAttribute("aria-expanded", String(open));
 
-  if (open) {
-    setSettingsOpen(false);
-  }
+  if (open) setSettingsOpen(false);
 
-  setTimeout(() => {
-    refreshMapSize();
-  }, 350);
+  setTimeout(refreshMapSize, 350);
 }
 
 toolsButton.addEventListener("click", () => {
@@ -1308,21 +1117,11 @@ toolsNavItems.forEach((button) => {
   button.addEventListener("click", () => {
     const target = button.dataset.section;
 
-    toolsNavItems.forEach((item) => {
-      item.classList.remove("active");
-    });
-
-    toolsSections.forEach((section) => {
-      section.classList.remove("active");
-    });
+    toolsNavItems.forEach((item) => item.classList.remove("active"));
+    toolsSections.forEach((section) => section.classList.remove("active"));
 
     button.classList.add("active");
-
-    const targetSection = document.getElementById(`section-${target}`);
-
-    if (targetSection) {
-      targetSection.classList.add("active");
-    }
+    document.getElementById(`section-${target}`)?.classList.add("active");
   });
 });
 
