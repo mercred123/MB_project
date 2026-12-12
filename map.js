@@ -105,7 +105,6 @@ const BASEMAPS = {
 const layers = {};
 const basemapOptions = document.getElementById("basemapOptions");
 
-
 const ewiImagery = L.tileLayer(BASEMAPS.EWI.url, {
   maxZoom: BASEMAPS.EWI.maxZoom,
   maxNativeZoom: BASEMAPS.EWI.maxNativeZoom,
@@ -332,6 +331,131 @@ function escapeHTML(value = "") {
       })[char],
   );
 }
+
+const sleepRefugesList = document.getElementById("sleepRefugesList");
+
+function displaySleepRefuges() {
+  if (!sleepRefugesList) return;
+
+  const sleepRefuges = refuges.filter((refuge) => refuge.sleephere === true);
+
+  if (sleepRefuges.length === 0) {
+    sleepRefugesList.innerHTML = `
+      <p class="sleep-refuges-empty">
+        Aucun hébergement disponible.
+      </p>
+    `;
+    return;
+  }
+
+  sleepRefugesList.innerHTML = sleepRefuges
+    .map(
+      (refuge) => `
+  <article class="sleep-refuge-card">
+    <div class="sleep-refuge-content">
+      <div class="sleep-refuge-top">
+        <div class="sleep-refuge-icon">
+          <i class="fa-solid fa-bed"></i>
+        </div>
+
+        <div class="sleep-refuge-title">
+          <h3>${escapeHTML(refuge.title)}</h3>
+          <span>${escapeHTML(refuge.description || "Hébergement de montagne")}</span>
+        </div>
+      </div>
+
+      <div class="sleep-refuge-infos">
+        <div class="sleep-refuge-info">
+          <i class="fa-solid fa-users"></i>
+          <span>${escapeHTML(refuge.capacity ?? "—")} places</span>
+        </div>
+      </div>
+
+      <div class="sleep-refuge-actions">
+        <button class="sleep-refuge-locate" type="button"
+          data-lat="${getPointCoordinates(refuge)?.[0] ?? ""}"
+          data-lng="${getPointCoordinates(refuge)?.[1] ?? ""}">
+          <i class="fa-solid fa-location-dot"></i>
+          Voir sur la carte
+        </button>
+
+        ${
+          refuge.website
+            ? `
+          <a href="${escapeHTML(refuge.website)}" target="_blank"
+            rel="noopener noreferrer" class="sleep-refuge-website">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>`
+            : ""
+        }
+      </div>
+    </div>
+
+    ${
+      refuge.image
+        ? `
+      <div class="sleep-refuge-image">
+        <img src="${escapeHTML(refuge.image)}"
+          alt="Photo de ${escapeHTML(refuge.title)}"
+          loading="lazy">
+      </div>
+    `
+        : ""
+    }
+  </article>
+`,
+    )
+    .join("");
+
+  sleepRefugesList
+    .querySelectorAll(".sleep-refuge-locate")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        const latValue = button.dataset.lat;
+        const lngValue = button.dataset.lng;
+
+        if (!latValue || !lngValue) return;
+
+        const lat = Number(latValue);
+        const lng = Number(lngValue);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const refuge = refuges.find((item) => {
+          const coordinates = getPointCoordinates(item);
+
+          return (
+            coordinates && coordinates[0] === lat && coordinates[1] === lng
+          );
+        });
+
+        if (!refuge) return;
+
+        const marker = markersByPoint.get(refuge);
+
+        setToolsOpen(false);
+
+        setTimeout(() => {
+          map.invalidateSize({
+            animate: false,
+            pan: false,
+          });
+
+          map.flyTo([lat, lng], 16, {
+            duration: 1.2,
+          });
+
+          if (marker) {
+            map.once("moveend", () => {
+              marker.openPopup();
+            });
+          }
+        }, 400);
+      });
+    });
+}
+
+displaySleepRefuges();
 
 function getPointCoordinates(point) {
   const coordinates = Array.isArray(point.coordinates)
@@ -639,6 +763,8 @@ function createPointPopup(point) {
   `;
 }
 
+const markersByPoint = new Map();
+
 pointsOfInterest.forEach((point) => {
   const coordinates = getPointCoordinates(point);
 
@@ -648,6 +774,8 @@ pointsOfInterest.forEach((point) => {
     icon: createPointIcon(point.icon),
     title: point.title || point.description || "Point d'intérêt",
   }).addTo(map);
+
+  markersByPoint.set(point, marker);
 
   if (point.icon === "refuge") {
     marker.bindPopup(createRefugePopup(point), {
@@ -1138,6 +1266,17 @@ const toolsButton = document.getElementById("toolsButton");
 const toolsPanel = document.getElementById("toolsPanel");
 const closeToolsButton = document.getElementById("closeTools");
 
+function refreshMapSize() {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      map.invalidateSize({
+        animate: false,
+        pan: false,
+      });
+    });
+  });
+}
+
 function setToolsOpen(open) {
   toolsPanel.hidden = !open;
 
@@ -1148,6 +1287,10 @@ function setToolsOpen(open) {
   if (open) {
     setSettingsOpen(false);
   }
+
+  setTimeout(() => {
+    refreshMapSize();
+  }, 350);
 }
 
 toolsButton.addEventListener("click", () => {

@@ -11,7 +11,9 @@
     "longitude": "6°47'58\"E",
     "phone": "+33450545666",
     "mail": "",
-    "website": "http://www.tupilak.com/gite/"
+    "website": "http://www.tupilak.com/gite/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Refuge de Bellachat",
@@ -25,7 +27,9 @@
     "longitude": "6°49'46\"E",
     "phone": "+33 7 75 83 02 70",
     "mail": "refuge.bellachat@gmail.com",
-    "website": "https://www.refuge-bellachat.com/"
+    "website": "https://www.refuge-bellachat.com/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Le Vieux Chéppy",
@@ -39,7 +43,9 @@
     "longitude": "6°48'23\"E",
     "phone": "",
     "mail": "",
-    "website": ""
+    "website": "",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Cabane des Péchots",
@@ -53,7 +59,9 @@
     "longitude": "6°48'02\"E",
     "phone": "",
     "mail": "",
-    "website": ""
+    "website": "",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Refuge du Lac Blanc",
@@ -67,7 +75,9 @@
     "longitude": "6°53'31\"E",
     "phone": "+33602050882",
     "mail": "",
-    "website": "https://refugelacblanc.com/"
+    "website": "https://refugelacblanc.com/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Gîte La Boerne",
@@ -81,7 +91,9 @@
     "longitude": "6°55'40\"E",
     "phone": "0450540514",
     "mail": "",
-    "website": "http://www.la-boerne.fr/"
+    "website": "http://www.la-boerne.fr/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Chalet Alpin du Tour",
@@ -95,7 +107,9 @@
     "longitude": "6°56'51\"E",
     "phone": "+33 4 50 54 04 16",
     "mail": "chaletdutour@ffcam.fr",
-    "website": "https://chaletdutour.ffcam.fr/"
+    "website": "https://chaletdutour.ffcam.fr/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Refuge du Col de Balme",
@@ -109,7 +123,9 @@
     "longitude": "6°58'12\"E",
     "phone": "+33607061630",
     "mail": "henri.lapeyrere@gmail.com",
-    "website": "https://www.refugeducoldebalme.com/"
+    "website": "https://www.refugeducoldebalme.com/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Abri des Herbagères",
@@ -123,7 +139,9 @@
     "longitude": "6°58'36\"E",
     "phone": "",
     "mail": "",
-    "website": ""
+    "website": "",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Cabane des Grands",
@@ -137,7 +155,9 @@
     "longitude": "7°00'17\"E",
     "phone": "+41799286538",
     "mail": "",
-    "website": ""
+    "website": "https://www.cas-payerne.ch/chalet#reservations",
+    "sleephere": true,
+    "image": "images/refuges/Cabane des Grands.jpg"
   },
   {
     "title": "Refuge des Petoudes",
@@ -151,7 +171,9 @@
     "longitude": "7°00'40\"E",
     "phone": "+41774463585",
     "mail": "petoudes@cas-diablerets.ch",
-    "website": "https://cas-diablerets.ch/cabanes/refuge-des-petoudes/"
+    "website": "https://cas-diablerets.ch/cabanes/refuge-des-petoudes/",
+    "sleephere": false,
+    "image": ""
   },
   {
     "title": "Refuge d'Arpette",
@@ -165,7 +187,9 @@
     "longitude": "7°05'35\"E",
     "phone": "+41277831221",
     "mail": "",
-    "website": "http://www.arpette.ch/"
+    "website": "http://www.arpette.ch/",
+    "sleephere": true,
+    "image": "images/refuges/Refuge d'Arpette.jpg"
   },
   {
     "title": "Gîte bon Abri",
@@ -179,6 +203,8 @@
     "longitude": "7°05'59\"E",
     "phone": "+41277831423",
     "mail": "contact@gite-bon-abri.com",
-    "website": ""
+    "website": "",
+    "sleephere": false,
+    "image": ""
   }
 ]
