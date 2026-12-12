@@ -1087,3 +1087,17 @@ button {
     overflow-y: auto;
   }
 }
+
+.leaflet-control-attribution {
+    background: rgba(25, 31, 28, 0.85) !important;
+    color: #a9b0ad !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px 0 0 0;
+    padding: 5px 9px !important;
+    font-size: 9px !important;
+    backdrop-filter: blur(8px);
+}
+
+.leaflet-control-attribution a {
+    color: #42bd8d !important;
+}

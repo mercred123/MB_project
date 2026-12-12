@@ -10,7 +10,7 @@ const INITIAL_ZOOM = 12;
 const SELECTED_ITINERARY_COLOR = "#16a34a";
 
 const map = L.map("map", {
-  zoomControl: true,
+  zoomControl: false,
   scrollWheelZoom: true,
   minZoom: 2,
   maxZoom: 19,
