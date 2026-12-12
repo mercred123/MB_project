@@ -56,7 +56,7 @@ const BASEMAPS = {
 
   osm: {
     name: "OpenStreetMap",
-    description: "Carte classique",
+    description: "Classique",
     maxZoom: 19,
     maxNativeZoom: 19,
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -86,22 +86,12 @@ const BASEMAPS = {
 
   EOX: {
     name: "EOX Sentinel-2 Cloudless",
-    description: "Satellite mondial · Résolution moyenne",
+    description: "Satellite mondial",
     maxZoom: 19,
     maxNativeZoom: 14,
     url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
     attribution:
       'EOxCloudless © <a href="https://eox.at/">EOX</a> · Contains modified Copernicus Sentinel data 2016',
-  },
-
-  OSM_ORTHO: {
-    name: "OSM France Ortho HR",
-    description: "Photographies aériennes · France uniquement",
-    maxZoom: 21,
-    maxNativeZoom: 21,
-    url: "https://wms.openstreetmap.fr/tms/1.0.0/tous_fr/{z}/{x}/{y}",
-    attribution:
-      'Orthophotos © <a href="https://wms.openstreetmap.fr/">OpenStreetMap France</a>',
   },
 };
 
@@ -157,8 +147,14 @@ Object.entries(BASEMAPS).forEach(([key, config], index) => {
     osmVector.on("add", () => {
       const maplibreMap = osmVector.getMaplibreMap();
 
-      maplibreMap?.on("error", (event) => {
+      if (!maplibreMap) return;
+
+      maplibreMap.on("error", (event) => {
         console.error("Erreur MapLibre :", event.error || event);
+      });
+
+      maplibreMap.once("load", () => {
+        map.invalidateSize();
       });
     });
 
@@ -210,28 +206,33 @@ function switchBasemap(key) {
 
 const pointIcons = {
   mountain: {
-    icon: "fa-solid fa-mountain",
-    color: "#FF2900",
+    icon: "fa-solid fa-mountain-sun",
+    color: "#f06435",
+    label: "Sommet",
   },
 
   refuge: {
     icon: "fa-solid fa-house",
-    color: "#00BFFF",
+    color: "#159bd1",
+    label: "Refuge",
   },
 
   interest: {
-    icon: "fa-solid fa-flag",
-    color: "#167e3e",
+    icon: "fa-solid fa-location-dot",
+    color: "#239b68",
+    label: "Point d'intérêt",
   },
 
   transport: {
     icon: "fa-solid fa-bus-simple",
-    color: "#FFC107",
+    color: "#d99b18",
+    label: "Transport",
   },
 
   ville: {
     icon: "fa-solid fa-city",
-    color: "#ea00ff",
+    color: "#ad69cf",
+    label: "Ville",
   },
 };
 
@@ -240,17 +241,18 @@ function createPointIcon(type) {
 
   return L.divIcon({
     className: "summit-icon-wrap",
+
     html: `
-      <div class="summit-icon" style="
-        border-color: ${config.color};
-        color: ${config.color};
-      ">
+      <div class="summit-icon"
+           style="--marker-color:${config.color}"
+           title="${config.label}">
         <i class="${config.icon}"></i>
       </div>
     `,
+
     iconSize: [24, 24],
-    iconAnchor: [18, 18],
-    popupAnchor: [0, -18],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -15],
   });
 }
 
@@ -525,6 +527,62 @@ function createRefugePopup(refuge) {
   `;
 }
 
+function createPointPopup(point) {
+  const config = pointIcons[point.icon] || pointIcons.interest;
+
+  const coordinates = getPointCoordinates(point);
+
+  const coordinatesText = coordinates
+    ? `${coordinates[0].toFixed(5)}, ${coordinates[1].toFixed(5)}`
+    : "Coordonnées indisponibles";
+
+  return `
+    <div class="point-card">
+
+      <div class="refuge-header point-header">
+        <div class="point-title-group">
+          <div>
+            <h2>${escapeHTML(point.title || "Sans titre")}</h2>
+            <p>${escapeHTML(config.label)}</p>
+          </div>
+
+        </div>
+
+          <button class="point-close" aria-label="Fermer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+      </div>
+
+      ${
+        point.description
+          ? `
+            <section class="refuge-section point-description">
+              <h3>Description</h3>
+              <p>${escapeHTML(point.description)}</p>
+            </section>
+          `
+          : ""
+      }
+
+      <section class="refuge-section">
+        <h3>Localisation</h3>
+
+        <div class="refuge-coordinates">
+          <span>
+            <i class="fa-solid fa-location-dot"></i>
+            ${escapeHTML(coordinatesText)}
+          </span>
+
+          <button class="refuge-copy point-copy">
+            Copier
+          </button>
+        </div>
+      </section>
+
+    </div>
+  `;
+}
+
 pointsOfInterest.forEach((point) => {
   const coordinates = getPointCoordinates(point);
 
@@ -571,12 +629,36 @@ pointsOfInterest.forEach((point) => {
         });
     });
   } else {
-    marker.bindPopup(`
-      <div class="summit-popup">
-        <strong>${escapeHTML(point.title || "")}</strong><br>
-        <span>${escapeHTML(point.description || "")}</span>
-      </div>
-    `);
+    marker.bindPopup(createPointPopup(point), {
+      className: "point-popup-container",
+      maxWidth: 340,
+      minWidth: 280,
+      closeButton: false,
+      autoPan: true,
+      autoPanPadding: [30, 30],
+    });
+
+    marker.on("popupopen", ({ popup }) => {
+      const element = popup.getElement();
+
+      element
+        .querySelector(".point-close")
+        ?.addEventListener("click", () => map.closePopup());
+
+      element
+        .querySelector(".point-copy")
+        ?.addEventListener("click", async (event) => {
+          const button = event.currentTarget;
+
+          try {
+            await navigator.clipboard.writeText(coordinates.join(", "));
+
+            button.innerHTML = '<i class="fa-solid fa-check"></i> Copié';
+          } catch {
+            button.textContent = "Erreur";
+          }
+        });
+    });
   }
 });
 
@@ -870,6 +952,14 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     setSettingsOpen(false);
   }
+});
+
+map.on("movestart zoomstart", () => {
+  map.getContainer().classList.add("map-moving");
+});
+
+map.on("moveend zoomend", () => {
+  map.getContainer().classList.remove("map-moving");
 });
 
 document.addEventListener("click", (event) => {
