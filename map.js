@@ -9,16 +9,11 @@ const MONT_BLANC = [45.8326, 6.8652];
 const INITIAL_ZOOM = 12;
 const SELECTED_ITINERARY_COLOR = "#16a34a";
 
-const MAP_BOUNDS = L.latLngBounds([45.72, 6.55], [46.15, 7.28]);
-
 const map = L.map("map", {
   zoomControl: true,
   scrollWheelZoom: true,
-  minZoom: 12,
+  minZoom: 2,
   maxZoom: 19,
-
-  maxBounds: MAP_BOUNDS,
-  maxBoundsViscosity: 1.0,
 }).setView(MONT_BLANC, INITIAL_ZOOM);
 
 map.createPane("maplibrePane");
@@ -110,17 +105,6 @@ const BASEMAPS = {
 const layers = {};
 const basemapOptions = document.getElementById("basemapOptions");
 
-function updateMinimumZoom() {
-  const boundsZoom = map.getBoundsZoom(MAP_BOUNDS, false);
-
-  map.setMinZoom(boundsZoom);
-}
-
-map.whenReady(() => {
-  updateMinimumZoom();
-});
-
-map.on("resize", updateMinimumZoom);
 
 const ewiImagery = L.tileLayer(BASEMAPS.EWI.url, {
   maxZoom: BASEMAPS.EWI.maxZoom,
@@ -1148,6 +1132,30 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     setSettingsOpen(false);
   }
+});
+
+const toolsButton = document.getElementById("toolsButton");
+const toolsPanel = document.getElementById("toolsPanel");
+const closeToolsButton = document.getElementById("closeTools");
+
+function setToolsOpen(open) {
+  toolsPanel.hidden = !open;
+
+  document.body.classList.toggle("tools-open", open);
+
+  toolsButton.setAttribute("aria-expanded", String(open));
+
+  if (open) {
+    setSettingsOpen(false);
+  }
+}
+
+toolsButton.addEventListener("click", () => {
+  setToolsOpen(toolsPanel.hidden);
+});
+
+closeToolsButton.addEventListener("click", () => {
+  setToolsOpen(false);
 });
 
 map.on("movestart zoomstart", () => {
