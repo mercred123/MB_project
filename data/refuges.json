@@ -5,15 +5,15 @@
     "coordinates": [45.900556, 6.799444],
     "icon": "refuge",
     "capacity": 28,
-    "altitude": 1100,
+    "altitude": 1120,
     "guarding": [],
     "latitude": "45°54'02\"N",
     "longitude": "6°47'58\"E",
     "phone": "+33450545666",
-    "mail": "",
+    "mail": "emmanuel.ratouis@wanadoo.fr",
     "website": "http://www.tupilak.com/gite/",
     "sleephere": false,
-    "image": ""
+    "image": "images/refuges/Gîte Des Méandres.jpg"
   },
   {
     "title": "Refuge de Bellachat",
@@ -22,14 +22,14 @@
     "icon": "refuge",
     "capacity": 28,
     "altitude": 2152,
-    "guarding": ["25 juin – 15 décembre"],
+    "guarding": ["19 juin – 26 septembre"],
     "latitude": "45°55'20\"N",
     "longitude": "6°49'46\"E",
     "phone": "+33 7 75 83 02 70",
     "mail": "refuge.bellachat@gmail.com",
     "website": "https://www.refuge-bellachat.com/",
     "sleephere": false,
-    "image": ""
+    "image": "images/refuges/Refuge de Bellachat.jpg"
   },
   {
     "title": "Le Vieux Chéppy",
@@ -45,7 +45,7 @@
     "mail": "",
     "website": "",
     "sleephere": false,
-    "image": ""
+    "image": "images/refuges/Le Vieux Chéppy.jpg"
   },
   {
     "title": "Cabane des Péchots",
