@@ -575,6 +575,17 @@ button {
     transition: bottom 0.25s ease;
   }
 
+  .elevation-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .elevation-stats {
+    justify-content: flex-start;
+    gap: 8px 12px;
+    font-size: 11px;
+  }
+
   @media (max-width: 600px) {
     #coordinates-display.elevation-open {
       bottom: 245px;
@@ -601,6 +612,18 @@ button {
 
   .refuge-info strong {
     font-size: 15px;
+  }
+
+  .track-popup-container .leaflet-popup-content {
+    width: calc(100vw - 55px) !important;
+  }
+
+  .track-card {
+    padding: 15px;
+  }
+
+  .track-header h2 {
+    font-size: 17px;
   }
 }
 
@@ -770,4 +793,162 @@ button {
 
 .point-copy:hover {
   background: var(--surface-hover);
+}
+
+.track-popup-container .leaflet-popup-content-wrapper {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.track-popup-container .leaflet-popup-content {
+  width: min(360px, calc(100vw - 56px)) !important;
+  margin: 0;
+}
+
+.track-popup-container .leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.track-card {
+  padding: 18px;
+  font-family: inherit;
+}
+
+.track-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.track-title-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.track-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  color: var(--green-light);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.track-label i {
+  font-size: 12px;
+}
+
+.track-header h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+}
+
+.track-header p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.track-color {
+  width: 19px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--track-color);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--track-color), transparent 55%);
+}
+
+.track-close {
+  display: grid;
+  flex: 0 0 32px;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-dark);
+  color: var(--text-muted);
+  font-size: 14px;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.track-close:hover {
+  background: var(--surface-hover);
+  color: white;
+}
+
+.track-divider {
+  height: 1px;
+  margin: 16px 0 12px;
+  background: var(--border);
+}
+
+.track-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.track-footer i {
+  margin-top: 2px;
+  color: var(--green-light);
+  font-size: 13px;
+}
+
+.elevation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.elevation-stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.elevation-up {
+  color: #42bd8d;
+}
+
+.elevation-down {
+  color: #f07868;
+}
+
+.elevation-distance {
+  color: #e5e9e7;
+}
+
+.elevation-time {
+  color: #a9b0ad;
+}
+
+.elevation-stats i {
+  margin-right: 3px;
+  font-size: 11px;
 }

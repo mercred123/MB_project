@@ -9,10 +9,7 @@ const MONT_BLANC = [45.8326, 6.8652];
 const INITIAL_ZOOM = 12;
 const SELECTED_ITINERARY_COLOR = "#16a34a";
 
-const MAP_BOUNDS = L.latLngBounds(
-  [45.72, 6.55],
-  [46.15, 7.28]
-);
+const MAP_BOUNDS = L.latLngBounds([45.72, 6.55], [46.15, 7.28]);
 
 const map = L.map("map", {
   zoomControl: true,
@@ -774,15 +771,14 @@ function closeElevationPanel() {
   clearSelectedItinerary();
 }
 
-document
-  .getElementById("closeElevation")
-  ?.addEventListener("click", closeElevationPanel);
+document.getElementById("closeElevation")?.addEventListener("click", () => {
+  closeElevationPanel();
+  map.closePopup();
+});
 
 function showElevationProfile(itinerary, profile) {
   elevationPanel.hidden = false;
   updateCoordinatesPosition();
-
-  elevationTitle.textContent = `Profil altimétrique · ${itinerary.name}`;
 
   const validProfile = profile.filter(
     (point) =>
@@ -796,6 +792,57 @@ function showElevationProfile(itinerary, profile) {
     elevationTitle.textContent = `${itinerary.name} · Altitudes indisponibles`;
     return;
   }
+
+  let elevationGain = 0;
+  let elevationLoss = 0;
+
+  for (let i = 1; i < validProfile.length; i++) {
+    const difference =
+      validProfile[i].elevation - validProfile[i - 1].elevation;
+
+    if (difference > 0) {
+      elevationGain += difference;
+    } else {
+      elevationLoss += Math.abs(difference);
+    }
+  }
+
+  const totalDistance = validProfile[validProfile.length - 1].distance;
+
+  const estimatedHours = totalDistance / 4 + elevationGain / 600;
+
+  const elevationUp = Math.round(elevationGain);
+  const elevationDown = Math.round(elevationLoss);
+  const distance = totalDistance.toFixed(2);
+  const estimatedTime = formatHikingTime(estimatedHours);
+
+  elevationTitle.innerHTML = `
+    <span>${escapeHTML(itinerary.name)}</span>
+
+    <span class="elevation-stats">
+
+      <span class="elevation-distance">
+        <i class="fa-solid fa-route"></i>
+        ${distance} km
+      </span>
+
+      <span class="elevation-time">
+        <i class="fa-regular fa-clock"></i>
+        ${estimatedTime}
+      </span>
+
+      <span class="elevation-up">
+        <i class="fa-solid fa-arrow-trend-up"></i>
+        +${elevationUp} m
+      </span>
+
+      <span class="elevation-down">
+        <i class="fa-solid fa-arrow-trend-down"></i>
+        -${elevationDown} m
+      </span>
+
+    </span>
+  `;
 
   elevationChart = new Chart(elevationCanvas, {
     type: "line",
@@ -872,6 +919,17 @@ function showElevationProfile(itinerary, profile) {
   });
 }
 
+function formatHikingTime(hours) {
+  const totalMinutes = Math.round(hours * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} h`;
+
+  return `${h} h ${m.toString().padStart(2, "0")}`;
+}
+
 const itineraryCache = new Map();
 
 async function fetchItinerary(file) {
@@ -910,11 +968,8 @@ async function loadItinerary(itinerary) {
   }
 
   const trackPoints = Array.from(xml.getElementsByTagNameNS("*", "trkpt"));
-
   const routePoints = Array.from(xml.getElementsByTagNameNS("*", "rtept"));
-
   const sourcePoints = trackPoints.length ? trackPoints : routePoints;
-
   const gpsPoints = sourcePoints
     .map((point) => ({
       lat: Number(point.getAttribute("lat")),
@@ -996,12 +1051,47 @@ async function loadItinerary(itinerary) {
 
   updateLineStyle(line);
 
-  line.bindPopup(`
-    <div class="track-popup">
-      <strong>${escapeHTML(itinerary.name)}</strong><br>
-      <span>${gpsPoints.length} points GPS</span>
+  line.bindPopup(
+    `
+    <div class="track-card">
+
+      <div class="track-header">
+
+        <div class="track-title-group">
+          <span class="track-label">
+            <i class="fa-solid fa-route"></i>
+            ITINÉRAIRE
+          </span>
+
+          <h2>${escapeHTML(itinerary.name)}</h2>
+        </div>
+
+        <button class="track-close" aria-label="Fermer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+
+      </div>
     </div>
-  `);
+  `,
+    {
+      className: "track-popup-container",
+      maxWidth: 380,
+      minWidth: 280,
+      closeButton: false,
+      autoPan: true,
+      autoPanPadding: [25, 25],
+    },
+  );
+
+  line.on("popupopen", ({ popup }) => {
+    popup
+      .getElement()
+      ?.querySelector(".track-close")
+      ?.addEventListener("click", () => {
+        map.closePopup();
+        closeElevationPanel();
+      });
+  });
 
   itineraryBounds.extend(line.getBounds());
 }
