@@ -6,14 +6,22 @@ import "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js";
 await import("https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.js");
 
 const MONT_BLANC = [45.8326, 6.8652];
-const INITIAL_ZOOM = 9;
+const INITIAL_ZOOM = 12;
 const SELECTED_ITINERARY_COLOR = "#16a34a";
+
+const MAP_BOUNDS = L.latLngBounds(
+  [45.72, 6.55],
+  [46.15, 7.28]
+);
 
 const map = L.map("map", {
   zoomControl: true,
   scrollWheelZoom: true,
-  minZoom: 7,
+  minZoom: 12,
   maxZoom: 19,
+
+  maxBounds: MAP_BOUNDS,
+  maxBoundsViscosity: 1.0,
 }).setView(MONT_BLANC, INITIAL_ZOOM);
 
 map.createPane("maplibrePane");
@@ -29,10 +37,17 @@ function updateCoordinates(latlng) {
 
 map.on("mousemove", ({ latlng }) => updateCoordinates(latlng));
 
+let coordinateFrame = null;
+
 map.on("move", () => {
-  if (window.matchMedia("(hover: none)").matches) {
+  if (!window.matchMedia("(hover: none)").matches) return;
+
+  if (coordinateFrame !== null) return;
+
+  coordinateFrame = requestAnimationFrame(() => {
     updateCoordinates(map.getCenter());
-  }
+    coordinateFrame = null;
+  });
 });
 
 updateCoordinates(map.getCenter());
@@ -98,68 +113,116 @@ const BASEMAPS = {
 const layers = {};
 const basemapOptions = document.getElementById("basemapOptions");
 
-const styleResponse = await fetch(
-  "https://tiles.openfreemap.org/styles/liberty",
-);
+function updateMinimumZoom() {
+  const boundsZoom = map.getBoundsZoom(MAP_BOUNDS, false);
 
-if (!styleResponse.ok) {
-  throw new Error("Impossible de charger le style OSM Vector");
+  map.setMinZoom(boundsZoom);
 }
 
-const osmVectorStyle = await styleResponse.json();
+map.whenReady(() => {
+  updateMinimumZoom();
+});
 
-osmVectorStyle.layers = osmVectorStyle.layers
-  .filter(
-    (layer) =>
-      layer.type === "line" ||
-      (layer.type === "symbol" && layer.layout?.["text-field"]),
-  )
-  .map((layer) => {
-    if (layer.type !== "symbol" || !layer.layout) return layer;
+map.on("resize", updateMinimumZoom);
 
-    const layout = { ...layer.layout };
+const ewiImagery = L.tileLayer(BASEMAPS.EWI.url, {
+  maxZoom: BASEMAPS.EWI.maxZoom,
+  maxNativeZoom: BASEMAPS.EWI.maxNativeZoom,
+  attribution: BASEMAPS.EWI.attribution,
+});
 
-    [
-      "icon-image",
-      "icon-size",
-      "icon-offset",
-      "icon-rotate",
-      "icon-anchor",
-    ].forEach((property) => delete layout[property]);
+let osmVectorLayer = null;
+let osmVectorStylePromise = null;
+let activeBasemapKey = null;
 
-    return { ...layer, layout };
-  });
+function getOsmVectorStyle() {
+  if (!osmVectorStylePromise) {
+    osmVectorStylePromise = fetch(
+      "https://tiles.openfreemap.org/styles/liberty",
+    )
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Erreur HTTP ${response.status} pour le style vectoriel`,
+          );
+        }
+
+        return response.json();
+      })
+      .then((style) => {
+        style.layers = style.layers
+          .filter(
+            (layer) =>
+              layer.type === "line" ||
+              (layer.type === "symbol" && layer.layout?.["text-field"]),
+          )
+          .map((layer) => {
+            if (layer.type !== "symbol" || !layer.layout) return layer;
+
+            const layout = { ...layer.layout };
+
+            [
+              "icon-image",
+              "icon-size",
+              "icon-offset",
+              "icon-rotate",
+              "icon-anchor",
+            ].forEach((property) => delete layout[property]);
+
+            return { ...layer, layout };
+          });
+
+        return style;
+      })
+      .catch((error) => {
+        osmVectorStylePromise = null;
+        throw error;
+      });
+  }
+
+  return osmVectorStylePromise;
+}
+
+async function addEwiOsmLayer() {
+  if (!map.hasLayer(ewiImagery)) {
+    ewiImagery.addTo(map);
+  }
+
+  try {
+    if (!osmVectorLayer) {
+      const style = await getOsmVectorStyle();
+
+      osmVectorLayer = L.maplibreGL({
+        style,
+        interactive: false,
+        pane: "maplibrePane",
+      });
+
+      osmVectorLayer.on("add", () => {
+        const maplibreMap = osmVectorLayer.getMaplibreMap();
+
+        if (!maplibreMap) return;
+
+        maplibreMap.on("error", (event) => {
+          console.error("Erreur MapLibre :", event.error || event);
+        });
+
+        maplibreMap.once("load", () => {
+          map.invalidateSize();
+        });
+      });
+    }
+
+    if (activeBasemapKey === "EWI_OSM" && !map.hasLayer(osmVectorLayer)) {
+      osmVectorLayer.addTo(map);
+    }
+  } catch (error) {
+    console.error("Impossible de charger la carte vectorielle :", error);
+  }
+}
 
 Object.entries(BASEMAPS).forEach(([key, config], index) => {
-  if (key === "EWI_OSM") {
-    const imagery = L.tileLayer(BASEMAPS.EWI.url, {
-      maxZoom: BASEMAPS.EWI.maxZoom,
-      maxNativeZoom: BASEMAPS.EWI.maxNativeZoom,
-      attribution: BASEMAPS.EWI.attribution,
-    });
-
-    const osmVector = L.maplibreGL({
-      style: osmVectorStyle,
-      interactive: false,
-      pane: "maplibrePane",
-    });
-
-    osmVector.on("add", () => {
-      const maplibreMap = osmVector.getMaplibreMap();
-
-      if (!maplibreMap) return;
-
-      maplibreMap.on("error", (event) => {
-        console.error("Erreur MapLibre :", event.error || event);
-      });
-
-      maplibreMap.once("load", () => {
-        map.invalidateSize();
-      });
-    });
-
-    layers[key] = L.layerGroup([imagery, osmVector]);
-  } else {
+  if (key !== "EWI_OSM") {
     layers[key] = L.tileLayer(config.url, {
       maxZoom: config.maxZoom,
       maxNativeZoom: config.maxNativeZoom ?? config.maxZoom,
@@ -191,18 +254,30 @@ Object.entries(BASEMAPS).forEach(([key, config], index) => {
   basemapOptions.append(label);
 });
 
-let activeBasemapKey = Object.keys(BASEMAPS)[0];
+async function switchBasemap(key) {
+  if (key === activeBasemapKey) return;
+  if (key !== "EWI_OSM" && !layers[key]) return;
 
-layers[activeBasemapKey].addTo(map);
+  if (activeBasemapKey === "EWI_OSM") {
+    map.removeLayer(ewiImagery);
 
-function switchBasemap(key) {
-  if (!layers[key] || key === activeBasemapKey) return;
-
-  map.removeLayer(layers[activeBasemapKey]);
-  layers[key].addTo(map);
+    if (osmVectorLayer && map.hasLayer(osmVectorLayer)) {
+      map.removeLayer(osmVectorLayer);
+    }
+  } else if (activeBasemapKey && layers[activeBasemapKey]) {
+    map.removeLayer(layers[activeBasemapKey]);
+  }
 
   activeBasemapKey = key;
+
+  if (key === "EWI_OSM") {
+    await addEwiOsmLayer();
+  } else {
+    layers[key].addTo(map);
+  }
 }
+
+switchBasemap("EWI_OSM");
 
 const pointIcons = {
   mountain: {
@@ -696,6 +771,7 @@ function updateCoordinatesPosition() {
 function closeElevationPanel() {
   elevationPanel.hidden = true;
   updateCoordinatesPosition();
+  clearSelectedItinerary();
 }
 
 document
@@ -796,18 +872,38 @@ function showElevationProfile(itinerary, profile) {
   });
 }
 
-async function loadItinerary(itinerary) {
-  const url = `MB_Itin%C3%A9raires/${itinerary.file}`;
-  const response = await fetch(url);
+const itineraryCache = new Map();
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} : ${itinerary.file}`);
+async function fetchItinerary(file) {
+  if (!itineraryCache.has(file)) {
+    const promise = fetch(`MB_Itin%C3%A9raires/${file}`).then((response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} : ${file}`);
+      }
+
+      return response.text();
+    });
+
+    itineraryCache.set(file, promise);
   }
 
-  const xml = new DOMParser().parseFromString(
-    await response.text(),
-    "application/xml",
-  );
+  return itineraryCache.get(file);
+}
+
+let isMapDragging = false;
+
+map.on("dragstart", () => {
+  isMapDragging = true;
+});
+
+map.on("dragend", () => {
+  isMapDragging = false;
+});
+
+async function loadItinerary(itinerary) {
+  const gpxText = await fetchItinerary(itinerary.file);
+
+  const xml = new DOMParser().parseFromString(gpxText, "application/xml");
 
   if (xml.querySelector("parsererror")) {
     throw new Error(`GPX invalide : ${itinerary.file}`);
@@ -871,20 +967,34 @@ async function loadItinerary(itinerary) {
   ).addTo(itineraryGroup);
 
   line.itineraryData = itinerary;
+  line._hovered = false;
 
-  function setLineStyle(selected = false) {
-    line.setStyle({
-      color: selected ? SELECTED_ITINERARY_COLOR : itinerary.color,
-      weight: selected ? 7 : 5,
-      opacity: selected ? 1 : 0.92,
-    });
-  }
+  line.on("mouseover", () => {
+    if (isMapDragging) return;
 
-  line.on("mouseover", () => setLineStyle(true));
+    line._hovered = true;
+    updateLineStyle(line);
+  });
 
   line.on("mouseout", () => {
-    setLineStyle(line === selectedItineraryLine);
+    line._hovered = false;
+    updateLineStyle(line);
   });
+
+  line.on("click", (event) => {
+    if (event.originalEvent) {
+      L.DomEvent.stopPropagation(event.originalEvent);
+    }
+
+    clearSelectedItinerary();
+
+    selectedItineraryLine = line;
+    updateLineStyle(line);
+
+    showElevationProfile(itinerary, elevationProfile);
+  });
+
+  updateLineStyle(line);
 
   line.bindPopup(`
     <div class="track-popup">
@@ -893,44 +1003,40 @@ async function loadItinerary(itinerary) {
     </div>
   `);
 
-  line.on("click", (event) => {
-    if (event.originalEvent) {
-      L.DomEvent.stopPropagation(event.originalEvent);
-    }
-
-    if (selectedItineraryLine && selectedItineraryLine !== line) {
-      selectedItineraryLine.setStyle({
-        color: selectedItineraryLine.itineraryData.color,
-        weight: 5,
-        opacity: 0.92,
-      });
-    }
-
-    selectedItineraryLine = line;
-    setLineStyle(true);
-
-    showElevationProfile(itinerary, elevationProfile);
-  });
-
   itineraryBounds.extend(line.getBounds());
+}
+
+function updateLineStyle(line) {
+  const selected = line === selectedItineraryLine;
+  const hovered = line._hovered === true;
+
+  line.setStyle({
+    color: selected ? SELECTED_ITINERARY_COLOR : line.itineraryData.color,
+
+    weight: selected ? 7 : hovered ? 6 : 5,
+
+    opacity: selected ? 1 : hovered ? 1 : 0.75,
+
+    dashArray: null,
+  });
+}
+
+function clearSelectedItinerary() {
+  if (selectedItineraryLine) {
+    const previousLine = selectedItineraryLine;
+    selectedItineraryLine = null;
+    previousLine._hovered = false;
+    updateLineStyle(previousLine);
+  }
 }
 
 Promise.allSettled(itineraryFiles.map(loadItinerary)).then((results) => {
   results
     .filter((result) => result.status === "rejected")
     .forEach((result) => {
-      console.error("Erreur de chargement GPX :", result.reason);
+      console.error("Error GPX :", result.reason);
     });
-
-  if (itineraryBounds.isValid()) {
-    map.fitBounds(itineraryBounds, {
-      padding: [34, 34],
-      maxZoom: 9,
-    });
-  }
 });
-
-map.on("click", closeElevationPanel);
 
 const settingsButton = document.getElementById("settingsButton");
 const settingsPanel = document.getElementById("settingsPanel");
