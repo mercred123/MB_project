@@ -1,0 +1,36 @@
+{
+  "categories": [
+    {
+      "name": "Sac à dos",
+      "products": [
+        {
+          "title": "Sac à dos de trekking Homme 50+10 L, MT500 AIR",
+          "brand": "Decatlhon",
+          "description": "Ce sac à dos de trekking pour homme de 50+10 L possède un dos en filet tendu et un composant polyamide. Il offre légèreté, robustesse et de multiples compartiments pour vos randonnées polyvalentes.",
+          "price": "114,99 €",
+          "weight": "1.89 kg",
+          "url": "https://www.decathlon.fr/p/sac-a-dos-de-trekking-homme-50-10-l-mt500-air/324407/c33c382m8978313",
+          "image": "https://contents.mediadecathlon.com/p2986144/k$4dcaf43470c36f6072d12902385708f5/picture.jpg?format=auto&f=640x0"
+        }
+      ]
+    },
+    {
+      "name": "Batons de marche",
+      "products": [
+        {
+          "title": "Bâtons de Marche Nordique/trail/trekking 64–135 cm aluminium Revity Discover",
+          "brand": "Decatlhon",
+          "description": "Bâtons polyvalents pour trekking : aluminium léger (0,5 kg le set), poignées EVA antidérapantes, réglage Quick Lock 64–135 cm, dragonnes respirantes, embouts interchangeables + housse.",
+          "price": "34,99 €",
+          "weight": "0.5 kg",
+          "url": "https://www.decathlon.fr/p/mp/batons-de-marche-nordique-trail-trekking-64-135-cm-aluminium-revity-discover/5f7c6a3d-3f72-4d82-8435-ab59479febb8/c1c22",
+          "image": "https://contents.mediadecathlon.com/m26991314/k$a079401503f12f1df415edb982c9fc8a/picture.jpg?format=auto&f=640x0"
+        }
+      ]
+    },
+    {
+      "name": "Vêtements",
+      "products": []
+    }
+  ]
+}

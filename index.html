@@ -38,7 +38,7 @@
 
     <div class="tools-panel-container">
         <button id="toolsButton" class="tools-button" type="button" aria-expanded="false" aria-controls="toolsPanel">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            <i class="fa-solid fa-bars"></i>
         </button>
 
         <section id="toolsPanel" class="tools-panel" hidden>
@@ -54,12 +54,22 @@
             <div class="tools-content">
                 <div class="tools-main">
                     <section class="tools-section active" id="section-materiels">
-                        <p>materiels</p>
+                        <div class="materials-heading">
+                            <div>
+                                <p class="materials-kicker">PRÉPARATION</p>
+                                <h2>Matériel</h2>
+                            </div>
+                            <span class="materials-count" id="materialsCount">0 produit</span>
+                        </div>
+
+                        <div id="materialsList" class="materials-list"></div>
                     </section>
                     <section class="tools-section" id="section-refuges">
-                        <div class="refuges-heading">
-                            <h1>Refuges</h1>
-                            <p>Refuges où on dort (normalement)</p>
+                        <div class="materials-heading">
+                            <div>
+                                <p class="materials-kicker">LOGEMENT</p>
+                                <h2>Refuges</h2>
+                            </div>
                         </div>
 
                         <div id="sleepRefugesList" class="sleep-refuges-list"></div>
@@ -74,7 +84,15 @@
                         <p>itinéraires</p>
                     </section>
                     <section class="tools-section" id="section-transport">
-                        <p>transport</p>
+                        <div class="transport-heading">
+                            <div>
+                                <p class="materials-kicker">DÉPLACEMENTS</p>
+                                <h2>Transport</h2>
+                            </div>
+                            <span class="transport-count" id="transportCount">0 trajet</span>
+                        </div>
+
+                        <div id="transportsList" class="transports-list"></div>
                     </section>
                 </div>
 

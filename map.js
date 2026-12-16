@@ -389,14 +389,36 @@ function displaySleepRefuges() {
       if (!refuge) return;
 
       const marker = markersByPoint.get(refuge);
-      setToolsOpen(false);
+
+      refreshMapSize();
 
       setTimeout(() => {
-        map.invalidateSize({ animate: false, pan: false });
-        map.flyTo([lat, lng], 16, { duration: 1.2 });
+        const isMobile = window.matchMedia("(max-width: 768px)").matches;
 
-        if (marker) map.once("moveend", () => marker.openPopup());
-      }, 400);
+        const panelWidth = toolsPanel.hidden
+          ? 0
+          : toolsPanel.getBoundingClientRect().width;
+
+        const offsetX = isMobile ? 0 : panelWidth / 2;
+
+        map.flyTo([lat, lng], 16, {
+          duration: 1.2,
+          animate: true,
+        });
+
+        map.once("moveend", () => {
+          if (offsetX) {
+            map.panBy([-offsetX, 0], {
+              animate: true,
+              duration: 0.4,
+            });
+          }
+
+          if (marker) {
+            marker.openPopup();
+          }
+        });
+      }, 100);
     });
   });
 }
@@ -768,6 +790,143 @@ function formatHikingTime(hours) {
   return `${h} h ${m.toString().padStart(2, "0")}`;
 }
 
+const HIKING_MODEL = {
+  segmentLength: 100, // Découpage en mètres
+  flatMinutesPerKm: 15, // Temps sur terrain plat
+  ascentMinutesPerMeter: 0.15, // Coût du D+
+  descentMinutesPerMeter: 0.05, // Coût du D-
+
+  fatigueGrowth: 0.08, // Accumulation de fatigue
+  recoveryHours: 2, // Constante de récupération
+  fatigueImpact: 1, // Influence de la fatigue sur le temps
+
+  smoothingRadius: 2, // Lissage altimétrique
+};
+
+function getElevationAtDistance(profile, distance) {
+  if (distance <= profile[0].distance) {
+    return profile[0].elevation;
+  }
+
+  const last = profile[profile.length - 1];
+
+  if (distance >= last.distance) {
+    return last.elevation;
+  }
+
+  let low = 0;
+  let high = profile.length - 1;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+
+    if (profile[middle].distance < distance) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  const next = profile[low];
+  const previous = profile[low - 1];
+
+  const ratio =
+    (distance - previous.distance) / (next.distance - previous.distance);
+
+  return previous.elevation + ratio * (next.elevation - previous.elevation);
+}
+
+function estimateHikingTime(profile) {
+  if (!profile || profile.length < 2) return null;
+
+  const totalDistance = profile[profile.length - 1].distance;
+
+  if (totalDistance <= 0) return null;
+
+  const config = HIKING_MODEL;
+  const stepKm = config.segmentLength / 1000;
+
+  const samples = [];
+
+  for (let distance = 0; distance < totalDistance; distance += stepKm) {
+    samples.push({
+      distance,
+      elevation: getElevationAtDistance(profile, distance),
+    });
+  }
+
+  samples.push({
+    distance: totalDistance,
+    elevation: getElevationAtDistance(profile, totalDistance),
+  });
+
+  const smoothed = samples.map((point, index) => {
+    const start = Math.max(0, index - config.smoothingRadius);
+
+    const end = Math.min(samples.length - 1, index + config.smoothingRadius);
+
+    const window = samples.slice(start, end + 1);
+
+    const averageElevation =
+      window.reduce((sum, item) => sum + item.elevation, 0) / window.length;
+
+    return {
+      distance: point.distance,
+      elevation: averageElevation,
+    };
+  });
+
+  let fatigue = 0;
+  let totalMinutes = 0;
+
+  let totalGain = 0;
+  let totalLoss = 0;
+
+  for (let i = 1; i < smoothed.length; i++) {
+    const previous = smoothed[i - 1];
+    const current = smoothed[i];
+
+    const distanceKm = current.distance - previous.distance;
+    const elevationDifference = current.elevation - previous.elevation;
+
+    const ascent = Math.max(0, elevationDifference);
+    const descent = Math.max(0, -elevationDifference);
+
+    totalGain += ascent;
+    totalLoss += descent;
+
+    const baseMinutes =
+      config.flatMinutesPerKm * distanceKm +
+      config.ascentMinutesPerMeter * ascent +
+      config.descentMinutesPerMeter * descent;
+
+    const baseHours = baseMinutes / 60;
+
+    const previousFatigue = fatigue;
+
+    const recoveryFactor = Math.exp(-baseHours / config.recoveryHours);
+
+    fatigue =
+      previousFatigue * recoveryFactor + config.fatigueGrowth * baseHours;
+
+    const averageFatigue = (previousFatigue + fatigue) / 2;
+
+    const segmentMinutes =
+      baseMinutes * (1 + config.fatigueImpact * averageFatigue);
+
+    totalMinutes += segmentMinutes;
+  }
+
+  return {
+    minutes: totalMinutes,
+    hours: totalMinutes / 60,
+    distance: totalDistance,
+    elevationGain: totalGain,
+    elevationLoss: totalLoss,
+    finalFatigue: fatigue,
+  };
+}
+
 function showElevationProfile(itinerary, profile) {
   elevationPanel.hidden = false;
   updateCoordinatesPosition();
@@ -796,8 +955,9 @@ function showElevationProfile(itinerary, profile) {
     else elevationLoss += Math.abs(difference);
   }
 
+  const hikingEstimate = estimateHikingTime(validProfile);
   const totalDistance = validProfile[validProfile.length - 1].distance;
-  const estimatedHours = totalDistance / 4 + elevationGain / 600;
+  const estimatedHours = hikingEstimate ? hikingEstimate.hours : 0;
 
   elevationTitle.innerHTML = `
     <span>${escapeHTML(itinerary.name)}</span>
@@ -1140,3 +1300,294 @@ document.addEventListener("click", (event) => {
 });
 
 window.addEventListener("resize", updateCoordinatesPosition);
+
+let materialsData = { categories: [] };
+
+async function loadMaterials() {
+  const materialsList = document.getElementById("materialsList");
+  const materialsCount = document.getElementById("materialsCount");
+
+  try {
+    const response = await fetch("./data/MATERIALS_DATA.json");
+
+    materialsData = await response.json();
+    const categories = materialsData.categories || [];
+
+    const totalProducts = categories.reduce(
+      (total, category) => total + (category.products || []).length,
+      0,
+    );
+
+    if (materialsCount) {
+      materialsCount.textContent = `${totalProducts} produit${totalProducts > 1 ? "s" : ""}`;
+    }
+
+    materialsList.innerHTML = categories
+      .map(
+        (category, categoryIndex) => `
+  <section class="material-category">
+
+    <div class="material-category-heading">
+      <div>
+        <h3>${escapeHTML(category.name)}</h3>
+        <span>${(category.products || []).length} article(s)</span>
+      </div>
+    </div>
+
+    <div class="material-products">
+      ${(category.products || [])
+        .map((product, productIndex) => {
+          let hostname = "";
+          try {
+            hostname = new URL(product.url).hostname.replace(/^www\./, "");
+          } catch {}
+
+          return `
+          <article
+            class="material-product"
+            data-category-index="${categoryIndex}"
+            data-product-index="${productIndex}"
+            tabindex="0"
+            role="button"
+            aria-label="Voir ${escapeHTML(product.title)}"
+          >
+            <div class="material-product-image">
+              ${
+                product.image
+                  ? `<img src="${escapeHTML(product.image)}"
+                         alt="${escapeHTML(product.title)}"
+                         loading="lazy">`
+                  : `<span class="material-image-fallback">
+                       <i class="fa-solid fa-mountain"></i>
+                     </span>`
+              }
+            </div>
+
+            <div class="material-product-copy">
+              <span class="material-product-brand">
+                ${escapeHTML(product.brand || hostname)}
+              </span>
+
+              <h4>${escapeHTML(product.title)}</h4>
+
+              <div class="material-product-meta">
+                ${
+                  product.weight
+                    ? `<span><i class="fa-solid fa-weight-hanging"></i> ${escapeHTML(product.weight)}</span>`
+                    : ""
+                }
+              </div>
+
+              <p>${escapeHTML(product.description || "")}</p>
+
+              <div class="material-product-bottom">
+                ${
+                  product.price
+                    ? `<strong>${escapeHTML(product.price)}</strong>`
+                    : `<span></span>`
+                }
+
+                <span class="material-product-more">
+                  Détails <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+        })
+        .join("")}
+    </div>
+  </section>
+`,
+      )
+      .join("");
+  } catch (error) {
+    console.error("Erreur matériel :", error);
+    materialsList.innerHTML =
+      '<p class="material-category-empty">Impossible de charger le matériel.</p>';
+  }
+}
+
+loadMaterials();
+
+function openMaterialDetail(product) {
+  document.querySelector(".material-detail-overlay")?.remove();
+
+  const overlay = document.createElement("div");
+  overlay.className = "material-detail-overlay";
+
+  overlay.innerHTML = `
+    <div class="material-detail-modal" role="dialog" aria-modal="true">
+
+      <button class="material-detail-close" type="button" aria-label="Fermer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="material-detail-image">
+        ${
+          product.image
+            ? `<img src="${escapeHTML(product.image)}"
+                    alt="${escapeHTML(product.title)}">`
+            : `<i class="fa-solid fa-mountain"></i>`
+        }
+      </div>
+
+      <div class="material-detail-content">
+
+        <span class="material-product-brand">
+          ${escapeHTML(product.brand || "")}
+        </span>
+
+        <h2>${escapeHTML(product.title || "Produit")}</h2>
+
+        ${
+          product.weight
+            ? `<div class="material-detail-weight">
+                 <i class="fa-solid fa-weight-hanging"></i>
+                 Poids : <strong>${escapeHTML(product.weight)}</strong>
+               </div>`
+            : ""
+        }
+
+        ${
+          product.description ? `<p>${escapeHTML(product.description)}</p>` : ""
+        }
+
+        <div class="material-detail-bottom">
+          ${
+            product.price ? `<strong>${escapeHTML(product.price)}</strong>` : ""
+          }
+
+          ${
+            product.url
+              ? `<a href="${escapeHTML(product.url)}"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                   Voir le produit
+                   <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                 </a>`
+              : ""
+          }
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  document.body.classList.add("material-detail-open");
+
+  const close = () => {
+    overlay.remove();
+    document.body.classList.remove("material-detail-open");
+    document.removeEventListener("keydown", handleEscape);
+  };
+
+  const handleEscape = (event) => {
+    if (event.key === "Escape") close();
+  };
+
+  overlay
+    .querySelector(".material-detail-close")
+    .addEventListener("click", close);
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
+
+  document.addEventListener("keydown", handleEscape);
+}
+
+const materialsContainer = document.getElementById("materialsList");
+
+materialsContainer?.addEventListener("click", (event) => {
+  const card = event.target.closest(".material-product");
+  if (!card) return;
+
+  const category = materialsData.categories[Number(card.dataset.categoryIndex)];
+
+  const product = category?.products?.[Number(card.dataset.productIndex)];
+
+  if (product) openMaterialDetail(product);
+});
+
+materialsContainer?.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const card = event.target.closest(".material-product");
+  if (!card) return;
+
+  event.preventDefault();
+
+  const category = materialsData.categories[Number(card.dataset.categoryIndex)];
+
+  const product = category?.products?.[Number(card.dataset.productIndex)];
+
+  if (product) openMaterialDetail(product);
+});
+
+async function loadTransports() {
+  const list = document.getElementById("transportsList");
+  const count = document.getElementById("transportCount");
+
+  const response = await fetch("./data/trajet.json");
+  const transports = await response.json();
+
+  count.textContent = `${transports.length} trajet${transports.length > 1 ? "s" : ""}`;
+
+  list.innerHTML = transports.map((transport) => `
+    <article class="transport-card">
+
+      <div class="transport-card-header">
+        <div class="transport-route">
+          <span>${escapeHTML(transport.from)}</span>
+          <i class="fa-solid fa-arrow-right"></i>
+          <span>${escapeHTML(transport.to)}</span>
+        </div>
+
+        <div class="transport-icon">
+          <i class="fa-solid ${escapeHTML(transport.icon)}"></i>
+        </div>
+      </div>
+
+      <div class="transport-infos">
+
+        <div class="transport-info">
+          <i class="fa-regular fa-clock"></i>
+          <div>
+            <span>Durée estimée</span>
+            <strong>${escapeHTML(transport.duration)}</strong>
+          </div>
+        </div>
+
+        <div class="transport-info">
+          <i class="fa-solid fa-euro-sign"></i>
+          <div>
+            <span>Prix estimé</span>
+            <strong>${escapeHTML(transport.price)}</strong>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="transport-footer">
+        <span>
+          <i class="fa-solid ${escapeHTML(transport.icon)}"></i>
+          ${escapeHTML(transport.type)}
+          <span class="transport-separator">·</span>
+          ${escapeHTML(transport.company)}
+        </span>
+
+        <a href="${escapeHTML(transport.url)}"
+          target="_blank"
+          rel="noopener noreferrer">
+          Voir le trajet
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </a>
+      </div>
+
+    </article>
+  `).join("");
+}
+
+loadTransports();

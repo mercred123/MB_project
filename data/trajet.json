@@ -1,0 +1,42 @@
+[
+    {
+        "from": "Le Mans",
+        "to": "Chamonix",
+        "duration": "14h 30",
+        "type": "Train",
+        "icon": "fa-train",
+        "price": "290 €",
+        "company": "SNCF",
+        "url": ""
+    },
+    {
+        "from": "Chamonix",
+        "to": "Les Houches",
+        "duration": "30 min",
+        "type": "Bus",
+        "icon": "fa-bus",
+        "price": "4 €",
+        "company": "Réseau de bus",
+        "url": "https://www.google.com/maps/dir/Chamonix-Mont-Blanc/Les+Houches,+74310/@45.9112703,6.8093167,8978m/am=t/data=!3m1!1e3!4m14!4m13!1m5!1m1!1s0x47894c062dfe2ee7:0x408ab2ae4baa380!2m2!1d6.869433!2d45.923697!1m5!1m1!1s0x47895052a70a7023:0x408ab2ae4ba9e70!2m2!1d6.798066!2d45.889951!3e3?entry=ttu&g_ep=EgoyMDI2MTIxMy4wIKXMDSoASAFQAw%3D%3D"
+    },
+    {
+        "from": "Orsières",
+        "to": "Chamonix",
+        "duration": "3h 39min",
+        "type": "Bus",
+        "icon": "fa-bus",
+        "price": "30 €",
+        "company": "",
+        "url": "https://www.rome2rio.com/fr/map/Orsi%C3%A8res/Chamonix-Mont-Blanc?accom_comparison=true"
+    },
+    {
+        "from": "Chamonix",
+        "to": "Le Mans",
+        "duration": "14h 30",
+        "type": "Train",
+        "icon": "fa-train",
+        "price": "290 €",
+        "company": "SNCF",
+        "url": ""
+    }
+]
