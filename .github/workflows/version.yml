@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Évite plusieurs bump simultanés
+concurrency:
+  group: auto-version-bump-main
+  cancel-in-progress: false
+
 jobs:
   version:
     runs-on: ubuntu-latest
@@ -41,5 +46,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add index.html
+
           git commit -m "chore: bump version" || exit 0
-          git push
+
+          git push origin HEAD:main
